@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#31251d">
+  <title>Chez Nours · Guide du séjour</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide-config.js" defer></script>
+  <script src="guide.js" defer></script>
+</head>
+<body>
+  <main class="guide">
+    <aside class="brand" aria-hidden="true">
+      <img src="chez-nours.jpeg" alt="" width="640" height="858">
+      <p>Cauterets, Hautes-Pyrénées</p>
+    </aside>
+
+    <section id="accueil" class="page" aria-labelledby="titre-accueil">
+      <h1 id="titre-accueil">Bienvenue chez Nours</h1>
+      <nav class="tiles" aria-label="Rubriques du guide">
+        <a class="tile" href="#wifi"><strong>Wi‑Fi</strong><span>Se connecter</span></a>
+        <a class="tile" href="#logement"><strong>Le logement</strong><span>Infos pratiques</span></a>
+        <a class="tile" href="#decouvrir"><strong>À découvrir</strong><span>Sortir à Cauterets</span></a>
+        <a class="tile" href="#depart"><strong>Départ</strong><span>Préparer votre départ</span></a>
+      </nav>
+      <p class="hint"><span aria-hidden="true">↑ ↓ ← →</span><span class="visually-hidden">Flèches</span> pour choisir <span class="hint-divider" aria-hidden="true"></span> <kbd>OK</kbd> pour ouvrir</p>
+    </section>
+
+    <section id="wifi" class="page" aria-labelledby="titre-wifi" hidden>
+      <h1 id="titre-wifi">Wi‑Fi</h1>
+      <p id="wifi-fallback" class="intro">Demandez à votre hôte le nom du réseau et le mot de passe.</p>
+      <dl id="wifi-details" class="facts" hidden>
+        <div><dt>Réseau</dt><dd id="wifi-network"></dd></div>
+        <div><dt>Mot de passe</dt><dd id="wifi-password"></dd></div>
+      </dl>
+      <a class="home" href="#accueil">Accueil</a>
+    </section>
+
+    <section id="logement" class="page" aria-labelledby="titre-logement" hidden>
+      <h1 id="titre-logement">Le logement</h1>
+      <p class="intro">Chez Nours est un duplex à Cauterets, dans les Hautes‑Pyrénées.</p>
+      <ul id="house-notes" class="notes" hidden></ul>
+      <p id="house-fallback" class="copy">Pour une question sur le logement ou ses équipements, contactez votre hôte.</p>
+      <a class="home" href="#accueil">Accueil</a>
+    </section>
+
+    <section id="decouvrir" class="page" aria-labelledby="titre-decouvrir" hidden>
+      <h1 id="titre-decouvrir">À découvrir</h1>
+      <ul class="places">
+        <li><h2>Pont d’Espagne</h2><p>Des cascades et des sentiers vers le lac de Gaube.</p></li>
+        <li><h2>Cirque du Lys</h2><p>Ski en hiver et vues sur les sommets.</p></li>
+        <li><h2>Les Bains du Rocher</h2><p>Une pause dans les eaux thermales de Cauterets.</p></li>
+      </ul>
+      <p class="copy">Pour les horaires et les conditions d’accès du jour, consultez <span class="domain">cauterets.com</span>.</p>
+      <a class="home" href="#accueil">Accueil</a>
+    </section>
+
+    <section id="depart" class="page" aria-labelledby="titre-depart" hidden>
+      <h1 id="titre-depart">Départ</h1>
+      <p id="departure-fallback" class="intro">Vérifiez votre heure de départ et les modalités de remise des clés auprès de votre hôte.</p>
+      <dl id="departure-time" class="facts" hidden>
+        <div><dt>Heure de départ</dt><dd id="checkout-time"></dd></div>
+      </dl>
+      <ul id="departure-notes" class="notes" hidden></ul>
+      <p class="copy">Avant de partir, pensez à vérifier que vous avez toutes vos affaires.</p>
+      <a class="home" href="#accueil">Accueil</a>
+    </section>
+  </main>
+</body>
+</html>
