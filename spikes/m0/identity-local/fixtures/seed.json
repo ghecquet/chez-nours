@@ -1,0 +1,22 @@
+{
+  "customers": [
+    { "email": "camille.chez-nours@example.com", "role": "customer", "status": "ACTIVE" },
+    { "email": "other.chez-nours@example.com", "role": "customer", "status": "ACTIVE" },
+    { "email": "closed.chez-nours@example.com", "role": "customer", "status": "CLOSED" },
+    { "email": "owner.chez-nours@example.com", "role": "owner", "status": "ACTIVE" }
+  ],
+  "reservations": [
+    {
+      "id": "reservation-cn-m0-001",
+      "customerEmail": "camille.chez-nours@example.com",
+      "itinerary": { "checkIn": "2028-11-13", "checkOut": "2028-11-15" },
+      "billing": { "currency": "EUR", "totalMinor": 12345 }
+    },
+    {
+      "id": "reservation-cn-m0-other",
+      "customerEmail": "other.chez-nours@example.com",
+      "itinerary": { "checkIn": "2028-12-01", "checkOut": "2028-12-03" },
+      "billing": { "currency": "EUR", "totalMinor": 18000 }
+    }
+  ]
+}

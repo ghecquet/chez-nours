@@ -1,0 +1,54 @@
+{
+  "contractVersion": "2026-11-12",
+  "sourceOfTruth": "BEDS24",
+  "locales": ["fr", "en", "es"],
+  "templates": {
+    "CONFIRMATION": "CN_CONFIRMATION",
+    "PAYMENT_RECEIVED": "CN_PAYMENT_RECEIVED",
+    "PAYMENT_DUE": "CN_PAYMENT_DUE",
+    "PRE_ARRIVAL": "CN_PRE_ARRIVAL",
+    "ARRIVAL_GUIDE": "CN_ARRIVAL_GUIDE",
+    "ARRIVAL_DAY": "CN_ARRIVAL_DAY",
+    "CHECKIN_WELLBEING": "CN_CHECKIN_WELLBEING",
+    "CHECKOUT": "CN_CHECKOUT",
+    "INVOICE": "CN_INVOICE",
+    "THANK_YOU": "CN_THANK_YOU",
+    "REVIEW": "CN_REVIEW",
+    "CANCELLATION": "CN_CANCELLATION"
+  },
+  "infoCodes": {
+    "PAYMENT_RECEIVED": "CN_PAYMENT_RECEIVED",
+    "PAYMENT_COMPLETE": "CN_PAYMENT_COMPLETE",
+    "PAYMENT_DUE": "CN_PAYMENT_DUE",
+    "POLICE_REQUIRED": "CN_POLICE_REQUIRED",
+    "POLICE_OK": "CN_POLICE_OK",
+    "ACCESS_RELEASED": "CN_ACCESS_RELEASED",
+    "ACCESS_REVOKED": "CN_ACCESS_REVOKED",
+    "WELCOME_SENT": "CN_WELCOME_SENT",
+    "GUIDE_SENT": "CN_GUIDE_SENT",
+    "CHECKIN_SENT": "CN_CHECKIN_SENT",
+    "CHECKOUT_SENT": "CN_CHECKOUT_SENT",
+    "INVOICE_SENT": "CN_INVOICE_SENT",
+    "REVIEW_SENT": "CN_REVIEW_SENT"
+  },
+  "plan": [
+    {"event": "BOOKING_CREATED", "templateId": "CN_CONFIRMATION", "trigger": "booking:immediate"},
+    {"event": "PAYMENT_RECEIVED", "templateId": "CN_PAYMENT_RECEIVED", "trigger": "booking:payment"},
+    {"event": "PAYMENT_DUE", "templateId": "CN_PAYMENT_DUE", "trigger": "booking:payment-due"},
+    {"event": "PRE_ARRIVAL_14", "templateId": "CN_PRE_ARRIVAL", "trigger": "checkin:-14d"},
+    {"event": "PRE_ARRIVAL_7", "templateId": "CN_PRE_ARRIVAL", "trigger": "checkin:-7d"},
+    {"event": "PRE_ARRIVAL_3", "templateId": "CN_PRE_ARRIVAL", "trigger": "checkin:-3d"},
+    {"event": "PRE_ARRIVAL_2", "templateId": "CN_ARRIVAL_GUIDE", "trigger": "checkin:-2d:gated"},
+    {"event": "ARRIVAL_DAY", "templateId": "CN_ARRIVAL_DAY", "trigger": "checkin:0d"},
+    {"event": "IN_STAY_CHECKIN", "templateId": "CN_CHECKIN_WELLBEING", "trigger": "checkin:+4h"},
+    {"event": "PRE_DEPARTURE_1", "templateId": "CN_CHECKOUT", "trigger": "checkout:-1d"},
+    {"event": "INVOICE_READY", "templateId": "CN_INVOICE", "trigger": "checkout:+8h"},
+    {"event": "POST_STAY_THANKS", "templateId": "CN_THANK_YOU", "trigger": "checkout:+1d"},
+    {"event": "REVIEW_REQUEST", "templateId": "CN_REVIEW", "trigger": "checkout:+3d"},
+    {"event": "BOOKING_CANCELLED", "templateId": "CN_CANCELLATION", "trigger": "booking:cancelled"}
+  ],
+  "accessRelease": {
+    "requires": ["PAYMENT_COMPLETE", "POLICE_OK_WHEN_REQUIRED", "CHECKIN_DATE", "LEAD_TIME_WINDOW"],
+    "revokesOn": ["BOOKING_CANCELLED"]
+  }
+}

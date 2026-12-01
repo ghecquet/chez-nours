@@ -1,0 +1,11 @@
+{
+  "name": "chez-nours-m0-identity-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

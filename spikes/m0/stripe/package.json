@@ -1,0 +1,9 @@
+{
+  "name": "chez-nours-m0-stripe-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check src/domain.mjs && node --check src/provider.mjs && node --check src/server.mjs && node --check src/signature.mjs && node --check src/view.mjs && node --test test/*.test.mjs"
+  }
+}

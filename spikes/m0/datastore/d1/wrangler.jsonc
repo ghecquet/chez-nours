@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "chez-nours-m0-d1-spike",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-29",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "chez-nours-m0-local",
+      "database_id": "00000000-0000-0000-0000-000000000002"
+    }
+  ]
+}

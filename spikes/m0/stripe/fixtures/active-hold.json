@@ -1,0 +1,8 @@
+{
+  "id": "hold_spike_001",
+  "quoteId": "quote_spike_001",
+  "status": "ACTIVE",
+  "paymentStatus": "PENDING",
+  "createdAt": "2026-10-29T10:00:00.000Z",
+  "expiresAt": "2026-10-29T10:30:00.000Z"
+}

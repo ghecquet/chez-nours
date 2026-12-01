@@ -1,0 +1,4 @@
+.DS_Store
+node_modules/
+/walking-skeleton/.env.local
+/walking-skeleton/server/.tmp/

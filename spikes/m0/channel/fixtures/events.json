@@ -1,0 +1,84 @@
+{
+  "evaluatedAt": "2026-10-29T12:00:00.000Z",
+  "thresholds": {
+    "availabilityMaxAgeSeconds": 60,
+    "healthMaxAgeSeconds": 300
+  },
+  "properties": [
+    {
+      "propertyId": "cauterets-flat",
+      "availabilityObservedAt": "2026-10-29T11:59:30.000Z",
+      "lastProviderSuccessAt": "2026-10-29T11:59:20.000Z",
+      "connectionState": "connected",
+      "cursorGap": false,
+      "unresolvedConflict": false
+    },
+    {
+      "propertyId": "stale-example",
+      "availabilityObservedAt": "2026-10-29T11:58:00.000Z",
+      "lastProviderSuccessAt": "2026-10-29T11:50:00.000Z",
+      "connectionState": "connected",
+      "cursorGap": false,
+      "unresolvedConflict": false
+    },
+    {
+      "propertyId": "gap-example",
+      "availabilityObservedAt": "2026-10-29T11:59:50.000Z",
+      "lastProviderSuccessAt": "2026-10-29T11:59:45.000Z",
+      "connectionState": "connected",
+      "cursorGap": true,
+      "unresolvedConflict": false
+    }
+  ],
+  "events": [
+    {
+      "provider": "candidate-provider",
+      "externalId": "airbnb-reservation-001",
+      "version": 1,
+      "type": "reservation.created",
+      "propertyId": "cauterets-flat",
+      "modifiedAt": "2026-10-29T11:55:00.000Z"
+    },
+    {
+      "provider": "candidate-provider",
+      "externalId": "airbnb-reservation-001",
+      "version": 1,
+      "type": "reservation.created",
+      "propertyId": "cauterets-flat",
+      "modifiedAt": "2026-10-29T11:55:00.000Z"
+    },
+    {
+      "provider": "candidate-provider",
+      "externalId": "airbnb-reservation-001",
+      "version": 3,
+      "type": "reservation.modified",
+      "propertyId": "cauterets-flat",
+      "modifiedAt": "2026-10-29T11:57:00.000Z"
+    },
+    {
+      "provider": "candidate-provider",
+      "externalId": "airbnb-reservation-001",
+      "version": 2,
+      "type": "reservation.modified",
+      "propertyId": "cauterets-flat",
+      "modifiedAt": "2026-10-29T11:56:00.000Z"
+    },
+    {
+      "provider": "candidate-provider",
+      "externalId": "booking-reservation-002",
+      "version": 2,
+      "type": "reservation.cancelled",
+      "propertyId": "cauterets-flat",
+      "modifiedAt": "2026-10-29T11:58:00.000Z"
+    },
+    {
+      "provider": "candidate-provider",
+      "externalId": "local-hold-003",
+      "version": 1,
+      "type": "block.acknowledged",
+      "propertyId": "cauterets-flat",
+      "modifiedAt": "2026-10-29T11:59:40.000Z"
+    }
+  ]
+}
+

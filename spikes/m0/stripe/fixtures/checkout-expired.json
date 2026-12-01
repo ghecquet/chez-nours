@@ -1,0 +1,15 @@
+{
+  "id": "evt_checkout_expired_001",
+  "type": "checkout.session.expired",
+  "created": 1793269800,
+  "data": {
+    "object": {
+      "id": "cs_test_spike_001",
+      "object": "checkout.session",
+      "metadata": {
+        "hold_id": "hold_spike_001",
+        "quote_id": "quote_spike_001"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "quote_spike_001",
+  "propertyId": "property_chez_nours",
+  "stay": {
+    "checkIn": "2027-02-10",
+    "checkOut": "2027-02-13",
+    "nights": ["2027-02-10", "2027-02-11", "2027-02-12"]
+  },
+  "guests": 4,
+  "currency": "EUR",
+  "lineItems": [
+    { "code": "ACCOMMODATION", "amount": 114000 },
+    { "code": "CLEANING", "amount": 9000 },
+    { "code": "TAX", "amount": 5000 }
+  ],
+  "totalAmount": 128000,
+  "rateRuleVersion": "rates-2027-winter-v1",
+  "termsVersion": "terms-spike-v1",
+  "houseRulesVersion": "house-rules-spike-v1",
+  "frozenAt": "2026-10-29T10:00:00.000Z",
+  "expiresAt": "2026-10-29T10:30:00.000Z"
+}

@@ -1,0 +1,75 @@
+{
+  "channel-smoobu": {
+    "purpose": "Smoobu trial block/cancel/reconcile preflight",
+    "required": [
+      "CHANNEL_API_BASE_URL",
+      "CHANNEL_API_TOKEN",
+      "CHANNEL_TRIAL_PROPERTY_ID",
+      "CHANNEL_TRIAL_ACCOUNT_CONFIRMED",
+      "CHANNEL_NO_LIVE_OTA_CONFIRMED",
+      "CHANNEL_COMMERCIAL_AUTHORIZATION"
+    ]
+  },
+  "channel-beds24": {
+    "purpose": "Beds24 trial block/cancel/reconcile preflight",
+    "required": [
+      "CHANNEL_API_BASE_URL",
+      "CHANNEL_API_TOKEN",
+      "CHANNEL_TRIAL_PROPERTY_ID",
+      "CHANNEL_TRIAL_ACCOUNT_CONFIRMED",
+      "CHANNEL_NO_LIVE_OTA_CONFIRMED",
+      "CHANNEL_COMMERCIAL_AUTHORIZATION"
+    ]
+  },
+  "stripe": {
+    "purpose": "Stripe official test-mode lifecycle preflight",
+    "required": [
+      "STRIPE_SECRET_KEY",
+      "STRIPE_WEBHOOK_SECRET",
+      "STRIPE_ACCOUNT_MODE",
+      "STRIPE_TEST_ACCOUNT_CONFIRMED",
+      "STRIPE_RETURN_BASE_URL"
+    ]
+  },
+  "identity-workos": {
+    "purpose": "WorkOS staging OTP/MFA/session preflight",
+    "required": [
+      "WORKOS_API_KEY",
+      "WORKOS_CLIENT_ID",
+      "IDENTITY_ENVIRONMENT",
+      "IDENTITY_TEST_EMAIL_DOMAIN",
+      "IDENTITY_NO_REAL_MESSAGE_CONFIRMED"
+    ]
+  },
+  "identity-supabase": {
+    "purpose": "Supabase disposable EU-project identity preflight",
+    "required": [
+      "SUPABASE_URL",
+      "SUPABASE_PUBLISHABLE_KEY",
+      "IDENTITY_ENVIRONMENT",
+      "IDENTITY_TEST_EMAIL_DOMAIN",
+      "IDENTITY_NO_REAL_MESSAGE_CONFIRMED"
+    ]
+  },
+  "datastore-d1": {
+    "purpose": "Remote disposable D1 recovery preflight",
+    "required": [
+      "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_ACCOUNT_ID",
+      "D1_DATABASE_ID",
+      "D1_DATABASE_NAME",
+      "D1_ENVIRONMENT",
+      "D1_REMOTE_RESTORE_AUTHORIZED",
+      "D1_COMMERCIAL_AUTHORIZATION"
+    ]
+  },
+  "datastore-postgres": {
+    "purpose": "Disposable managed PostgreSQL PITR preflight",
+    "required": [
+      "MANAGED_POSTGRES_URL",
+      "MANAGED_POSTGRES_ENVIRONMENT",
+      "MANAGED_POSTGRES_BILLING_AUTHORIZED",
+      "MANAGED_POSTGRES_RESTORE_AUTHORIZED"
+    ]
+  }
+}

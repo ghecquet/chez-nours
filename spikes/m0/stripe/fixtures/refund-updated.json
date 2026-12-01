@@ -1,0 +1,18 @@
+{
+  "id": "evt_refund_updated_001",
+  "type": "refund.updated",
+  "created": 1793270400,
+  "data": {
+    "object": {
+      "id": "re_test_spike_001",
+      "object": "refund",
+      "status": "succeeded",
+      "amount": 128000,
+      "currency": "eur",
+      "payment_intent": "pi_test_spike_001",
+      "metadata": {
+        "reservation_id": "reservation_hold_spike_001"
+      }
+    }
+  }
+}

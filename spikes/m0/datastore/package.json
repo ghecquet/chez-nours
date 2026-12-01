@@ -1,0 +1,10 @@
+{
+  "name": "chez-nours-m0-datastore-spike",
+  "private": true,
+  "scripts": {
+    "wrangler": "wrangler"
+  },
+  "devDependencies": {
+    "wrangler": "^4.155.0"
+  }
+}

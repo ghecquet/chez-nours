@@ -1,0 +1,11 @@
+{
+  "name": "chez-nours-m0-provider-readiness",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/validate.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

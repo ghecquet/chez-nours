@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "runId": "cn-m0-synthetic-001",
+  "providerProfile": "replace-with-profile",
+  "environment": "disposable-test",
+  "synthetic": true,
+  "startedAt": null,
+  "endedAt": null,
+  "providerVersion": null,
+  "region": null,
+  "stages": [],
+  "cleanup": {
+    "status": "NOT_RUN",
+    "completedAt": null,
+    "remainingSyntheticObjects": []
+  },
+  "redactedReferences": [],
+  "operatorNotes": []
+}
