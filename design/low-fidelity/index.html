@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Prototype basse fidélité non productif de l'expérience Chez Nours." />
+    <title>Chez Nours — prototype basse fidélité</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#prototype-main">Aller au prototype</a>
+
+    <div class="review-banner" role="note">
+      <strong>Prototype basse fidélité — non productif.</strong>
+      Tous les noms, dates, prix, règles et états sont des exemples de revue.
+    </div>
+
+    <header class="prototype-header">
+      <a class="prototype-brand" href="#home" aria-label="Chez Nours — accueil du prototype">
+        <span class="brand-symbol" aria-hidden="true">△</span>
+        <span>Chez Nours</span>
+        <small>revue M1</small>
+      </a>
+
+      <div class="header-actions">
+        <div class="locale-control" aria-label="Langue du prototype">
+          <button type="button" data-locale="fr" aria-pressed="true">FR</button>
+          <button type="button" data-locale="en" aria-pressed="false">EN</button>
+          <button type="button" data-locale="es" aria-pressed="false">ES</button>
+        </div>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="screen-nav">Écrans</button>
+      </div>
+
+      <nav id="screen-nav" class="screen-nav" aria-label="Écrans de revue">
+        <a href="#home">Accueil</a>
+        <a href="#property">Logement</a>
+        <a href="#availability">Disponibilités</a>
+        <a href="#quote">Devis</a>
+        <a href="#payment">Paiement</a>
+        <a href="#signin">Connexion</a>
+        <a href="#account">Compte</a>
+        <a href="#welcome">Séjour</a>
+        <a href="#owner">Propriétaire</a>
+        <a href="#owner-calendar">Calendrier</a>
+        <a href="#states">États</a>
+      </nav>
+    </header>
+
+    <main id="prototype-main" tabindex="-1">
+      <section class="screen" data-view="home" aria-labelledby="home-title">
+        <div class="public-shell">
+          <div class="public-nav" aria-label="Navigation publique simulée">
+            <span class="wordmark">Chez Nours</span>
+            <span>Le duplex</span><span>Cauterets</span><span>Infos pratiques</span>
+            <strong>Vérifier les dates</strong>
+          </div>
+
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <span class="fixture-label">Texte de revue — à remplacer</span>
+              <h1 id="home-title" data-fr="Un refuge pensé pour votre séjour à Cauterets" data-en="A considered mountain home for your stay in Cauterets" data-es="Un hogar de montaña pensado para tu estancia en Cauterets">Un refuge pensé pour votre séjour à Cauterets</h1>
+              <p data-fr="La hiérarchie, le rythme et la place des preuves sont à évaluer. Les faits définitifs sur le logement restent à fournir." data-en="Review the hierarchy, rhythm and placement of evidence. Final property facts are still required." data-es="Evalúa la jerarquía, el ritmo y la ubicación de las pruebas. Aún faltan los datos definitivos del alojamiento.">La hiérarchie, le rythme et la place des preuves sont à évaluer. Les faits définitifs sur le logement restent à fournir.</p>
+              <a class="primary-action" href="#availability" data-fr="Vérifier les dates" data-en="Check dates" data-es="Consultar fechas">Vérifier les dates</a>
+            </div>
+            <figure class="threshold-figure">
+              <div class="shot-frame threshold-frame">
+                <strong>Photo réelle requise</strong>
+                <span>Pièce de vie principale — angle honnête, sans grand-angle trompeur</span>
+              </div>
+              <figcaption>Le découpage à trois sommets est le geste de marque unique proposé.</figcaption>
+            </figure>
+          </div>
+
+          <form class="availability-sill" data-demo-form>
+            <label>Arrivée <input type="date" value="2027-02-12" /></label>
+            <label>Départ <input type="date" value="2027-02-15" /></label>
+            <label>Voyageurs
+              <select><option>4 — exemple de revue</option><option>2</option><option>3</option></select>
+            </label>
+            <button type="button" data-go="availability">Vérifier la disponibilité</button>
+            <span class="fixture-label full-row">Dates et capacité fictives — aucun appel de réservation</span>
+          </form>
+
+          <div class="evidence-sequence">
+            <div class="evidence-copy">
+              <span class="fixture-label">Structure de contenu</span>
+              <h2>Comprendre le logement avant de réserver</h2>
+              <p>Les espaces, couchages, contraintes physiques et règles doivent être visibles ici avec des faits validés, pas des promesses génériques.</p>
+              <a href="#property">Voir la structure du logement</a>
+            </div>
+            <div class="fact-band" aria-label="Faits à fournir">
+              <div><strong>Capacité</strong><span>À confirmer</span></div>
+              <div><strong>Couchages</strong><span>À confirmer</span></div>
+              <div><strong>Accès</strong><span>Faits précis requis</span></div>
+              <div><strong>Restrictions</strong><span>Règles validées requises</span></div>
+            </div>
+          </div>
+
+          <div class="split-evidence">
+            <div class="shot-frame"><strong>Photo requise</strong><span>Contexte Cauterets, droits et saison identifiés</span></div>
+            <div>
+              <h2>Décider avec des informations utiles</h2>
+              <p>Stationnement, trajet, emplacement approximatif, horaires et activités saisonnières doivent répondre aux questions réelles du séjour.</p>
+              <div class="empty-evidence"><strong>Aucun avis publiable fourni</strong><span>L'état vide est volontaire et préférable à un faux témoignage.</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" data-view="property" aria-labelledby="property-title" hidden>
+        <div class="public-shell narrow">
+          <span class="fixture-label">Aucun fait immobilier définitif dans ce prototype</span>
+          <h1 id="property-title">Le duplex, espace par espace</h1>
+          <p class="lede">Cette page teste l'ordre des preuves. Chaque bloc devra recevoir une photo réelle, une légende et des faits validés.</p>
+
+          <div class="room-row">
+            <div class="shot-frame"><strong>Photo requise</strong><span>Pièce de vie — vue d'ensemble</span></div>
+            <div><h2>Pièce de vie</h2><dl class="fact-list"><div><dt>Surface</dt><dd>À confirmer</dd></div><div><dt>Équipements</dt><dd>À confirmer</dd></div><div><dt>Lumière / vue</dt><dd>À décrire factuellement</dd></div></dl></div>
+          </div>
+          <div class="room-row reverse">
+            <div class="shot-frame"><strong>Photo requise</strong><span>Chaque couchage dans sa configuration réelle</span></div>
+            <div><h2>Couchages</h2><p>Plan de couchage, dimensions, pièces fermées et transformations éventuelles doivent être explicites.</p><div class="restriction-line">Capacité et composition : <strong>à confirmer</strong></div></div>
+          </div>
+          <div class="room-row">
+            <div class="shot-frame"><strong>Photo requise</strong><span>Escalier et contraintes d'accès pertinentes</span></div>
+            <div><h2>Accès physique</h2><p>Décrire les marches, étages, passages et contraintes vérifiées. Ne pas appliquer un label générique “accessible / non accessible”.</p><a href="#states">Voir l'état d'information partielle</a></div>
+          </div>
+          <div class="rules-strip">
+            <h2>Règles faciles à trouver</h2>
+            <ul><li>Capacité : à confirmer</li><li>Animaux : règle à fournir</li><li>Tabac et fêtes : règles à fournir</li><li>Enfants / nourrissons : informations à fournir</li></ul>
+            <p><a href="#home">Poser une question</a> — canal et délai de réponse à valider.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" data-view="availability" aria-labelledby="availability-title" hidden>
+        <div class="booking-shell">
+          <div class="progress" aria-label="Étapes de réservation"><strong aria-current="step">1 Dates</strong><span>2 Coordonnées</span><span>3 Paiement</span><span>4 Confirmation</span></div>
+          <div class="booking-grid">
+            <div>
+              <span class="fixture-label">Calendrier et règles simulés</span>
+              <h1 id="availability-title">Choisir les dates</h1>
+              <div class="state-switcher" aria-label="État de disponibilité">
+                <button type="button" data-availability="normal" aria-pressed="true">Disponible</button>
+                <button type="button" data-availability="stale" aria-pressed="false">Synchro incertaine</button>
+                <button type="button" data-availability="error" aria-pressed="false">Erreur</button>
+              </div>
+              <div class="availability-message" data-availability-panel="normal"><strong>Exemple : une plage peut être sélectionnée.</strong><span>Les nuits hachurées sont indisponibles avec une raison textuelle.</span></div>
+              <div class="availability-message warning" data-availability-panel="stale" hidden><strong>Nous ne pouvons pas confirmer ces dates maintenant.</strong><span>La dernière synchronisation n'est plus assez récente. Contactez-nous ou réessayez plus tard.</span></div>
+              <div class="availability-message danger" data-availability-panel="error" hidden><strong>La disponibilité ne peut pas être vérifiée.</strong><span>Votre saisie est conservée. Aucune date n'est supposée libre.</span></div>
+
+              <div class="calendar" role="group" aria-label="Février 2027 — exemple de revue">
+                <div class="calendar-heading"><button type="button" aria-label="Mois précédent">‹</button><strong>Février 2027</strong><button type="button" aria-label="Mois suivant">›</button></div>
+                <div class="weekdays" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                <div class="days">
+                  <span></span><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button" disabled aria-label="4 février, indisponible, réservation externe">4</button><button type="button" disabled aria-label="5 février, indisponible, réservation externe">5</button><button type="button">6</button>
+                  <button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button">10</button><button type="button">11</button><button type="button" class="selected">12</button><button type="button" class="in-range">13</button>
+                  <button type="button" class="in-range">14</button><button type="button" class="selected">15</button><button type="button">16</button><button type="button">17</button><button type="button" disabled aria-label="18 février, indisponible, préparation">18</button><button type="button">19</button><button type="button">20</button>
+                  <button type="button">21</button><button type="button">22</button><button type="button">23</button><button type="button">24</button><button type="button">25</button><button type="button">26</button><button type="button">27</button><button type="button">28</button>
+                </div>
+              </div>
+              <details class="list-alternative"><summary>Utiliser la liste / saisir les dates</summary><label>Arrivée <input type="date" value="2027-02-12" /></label><label>Départ <input type="date" value="2027-02-15" /></label><p>Alternative complète prévue pour clavier, mobile et technologies d'assistance.</p></details>
+            </div>
+            <aside class="trip-summary" aria-labelledby="trip-summary-title">
+              <span class="fixture-label">Prix fictif de revue</span>
+              <h2 id="trip-summary-title">Votre séjour</h2>
+              <dl><div><dt>Dates</dt><dd>12–15 fév. 2027</dd></div><div><dt>Nuits</dt><dd>3</dd></div><div><dt>Voyageurs</dt><dd>4</dd></div></dl>
+              <hr />
+              <dl class="money-lines"><div><dt>Hébergement</dt><dd>660 €</dd></div><div><dt>Frais obligatoires</dt><dd>60 €</dd></div><div class="total"><dt>Total</dt><dd>720 €</dd></div></dl>
+              <p class="small">Exemple uniquement. Taxes, tarifs et frais réels non fournis.</p>
+              <button type="button" data-go="quote">Continuer avec cet exemple</button>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" data-view="quote" aria-labelledby="quote-title" hidden>
+        <div class="booking-shell">
+          <div class="progress"><span>1 Dates</span><strong aria-current="step">2 Coordonnées et conditions</strong><span>3 Paiement</span><span>4 Confirmation</span></div>
+          <div class="booking-grid">
+            <div>
+              <span class="fixture-label">Données personnelles et règles simulées</span>
+              <h1 id="quote-title">Vérifier avant de payer</h1>
+              <div class="change-notice" role="alert"><strong>Le prix de l'exemple a changé de 20 €.</strong><span>Une règle tarifaire de revue a été mise à jour. L'ancien devis ne sera pas débité. Vérifiez le détail puis acceptez à nouveau.</span></div>
+              <form class="review-form" data-demo-form>
+                <div class="field-grid"><label>Nom complet <input value="Camille Exemple" /></label><label>Email vérifié <input type="email" value="camille@example.test" /></label><label>Téléphone <input type="tel" value="+33 6 00 00 00 00" /></label><label>Voyageurs <input type="number" value="4" min="1" /></label></div>
+                <fieldset><legend>Informations à connaître</legend><ul><li>Capacité et règles définitives : à fournir.</li><li>Le paiement intégral est prévu au lancement.</li><li>Une réservation n'est confirmée qu'après vérification serveur.</li></ul></fieldset>
+                <label class="check-row"><input id="terms-check" type="checkbox" /> <span>J'accepte les conditions de réservation et le règlement intérieur — versions de revue uniquement.</span></label>
+                <p id="terms-help" class="small">Case non cochée par défaut. Les liens définitifs et versions légales restent à fournir.</p>
+                <button id="continue-payment" type="button" disabled data-go="payment">Continuer vers Stripe</button>
+              </form>
+            </div>
+            <aside class="trip-summary">
+              <span class="fixture-label">Devis fictif révisé</span><h2>Total détaillé</h2>
+              <dl class="money-lines"><div><dt>Hébergement</dt><dd>680 €</dd></div><div><dt>Frais obligatoires</dt><dd>60 €</dd></div><div class="total"><dt>Total</dt><dd>740 €</dd></div></dl>
+              <p>Valable encore <strong>14 min</strong> — durée simulée.</p>
+              <p class="small">Le total, la validité, les règles et les conditions doivent être figés ensemble.</p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" data-view="payment" aria-labelledby="payment-title" hidden>
+        <div class="center-shell">
+          <span class="fixture-label">Stripe et états serveur simulés — aucun paiement</span>
+          <h1 id="payment-title">Retour de paiement</h1>
+          <div class="state-switcher" aria-label="Choisir l'état de paiement à examiner">
+            <button type="button" data-payment="transition" aria-pressed="true">Transition Stripe</button>
+            <button type="button" data-payment="processing" aria-pressed="false">Vérification</button>
+            <button type="button" data-payment="confirmed" aria-pressed="false">Confirmé</button>
+            <button type="button" data-payment="manual" aria-pressed="false">Revue manuelle</button>
+          </div>
+
+          <div class="payment-state" data-payment-panel="transition">
+            <div class="state-icon" aria-hidden="true">↗</div><h2>Vous allez ouvrir Stripe</h2><p>Les dates de l'exemple sont réservées pendant 30 minutes. Le montant et la devise proviennent du devis figé.</p><button type="button" data-payment="processing">Simuler le retour Stripe</button>
+          </div>
+          <div class="payment-state" data-payment-panel="processing" hidden>
+            <div class="state-icon" aria-hidden="true">…</div><h2>Nous vérifions le paiement</h2><p>Le retour du navigateur ne suffit pas à confirmer la réservation. Cette page attend l'état serveur sans annoncer une fausse réussite.</p><p class="status-line">Référence de revue : HOLD-EXEMPLE</p><button type="button" data-payment="confirmed">Simuler la confirmation serveur</button>
+          </div>
+          <div class="payment-state success" data-payment-panel="confirmed" hidden>
+            <div class="state-icon" aria-hidden="true">✓</div><h2>Réservation confirmée</h2><p>Un exemple de confirmation a été associé au compte vérifié. Aucun email réel n'a été envoyé.</p><a class="primary-action" href="#account">Voir la réservation</a>
+          </div>
+          <div class="payment-state warning" data-payment-panel="manual" hidden>
+            <div class="state-icon" aria-hidden="true">!</div><h2>Le paiement nécessite une vérification</h2><p>Aucune seconde tentative n'est demandée. Les dates ne sont pas présentées comme confirmées. Le propriétaire reçoit un dossier prioritaire et le voyageur garde une référence.</p><p><strong>Ce qui reste vrai :</strong> le paiement observé et l'inventaire seront rapprochés avant toute confirmation ou remboursement.</p><button type="button">Contacter avec la référence</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" data-view="signin" aria-labelledby="signin-title" hidden>
+        <div class="center-shell compact">
+          <span class="fixture-label">Identité simulée — aucun code envoyé</span>
+          <h1 id="signin-title">Accéder à vos séjours</h1>
+          <div data-signin-step="email">
+            <p>Entrez l'adresse utilisée pour réserver. Le même message est affiché qu'un compte existe ou non.</p>
+            <label>Email <input type="email" value="camille@example.test" autocomplete="email" /></label>
+            <button type="button" data-signin-next>Recevoir un code</button>
+          </div>
+          <div data-signin-step="code" hidden>
+            <p>Si cette adresse peut être utilisée, un code temporaire a été envoyé. Exemple seulement.</p>
+            <label>Code temporaire <input inputmode="numeric" autocomplete="one-time-code" value="248 731" /></label>
+            <button type="button" data-go="account">Vérifier le code simulé</button>
+            <button class="text-action" type="button" disabled>Renvoyer dans 24 s</button>
+            <p class="small">États à tester ensuite : invalide, expiré, limitation, récupération et vérification récente.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" data-view="account" aria-labelledby="account-title" hidden>
+        <div class="portal-shell">
+          <div class="portal-top"><div><span class="fixture-label">Compte et réservations simulés</span><h1 id="account-title">Vos séjours</h1></div><button type="button">Sessions et sécurité</button></div>
+          <div class="reservation-layout">
+            <nav class="reservation-list" aria-label="Réservations simulées">
+              <button type="button" aria-current="true"><strong>À venir — exemple</strong><span>12–15 février 2027</span><span>Confirmée</span></button>
+              <button type="button"><strong>Séjour passé — exemple</strong><span>Dates fictives</span><span>Terminé</span></button>
+            </nav>
+            <article class="reservation-detail">
+              <div class="reservation-heading"><div><span class="status-chip success">Confirmée</span><h2>Cauterets — séjour de revue</h2><p>12–15 février 2027 · 4 voyageurs · Réf. EXEMPLE</p></div><a href="#welcome">Préparer le séjour</a></div>
+              <div class="phase-row" aria-label="Phases du séjour"><strong aria-current="step">Avant le séjour</strong><span>Arrivée</span><span>Sur place</span><span>Départ</span><span>Après</span></div>
+              <div class="detail-grid">
+                <section><h3>Actions</h3><ul><li>Consulter les informations disponibles</li><li>Inviter un voyageur — accès limité</li><li>Demander une modification ou annulation</li></ul><button type="button">Créer une demande</button></section>
+                <section><h3>Documents</h3><p><strong>Confirmation de réservation</strong><br /><span class="small">Document de revue, pas une facture légale.</span></p><button type="button">Voir le spécimen</button></section>
+                <section><h3>Communications</h3><p>Confirmation : <strong>envoi simulé</strong></p><p>Informations d'arrivée : prévues selon les conditions de revue.</p></section>
+                <section><h3>Demande en cours</h3><p>Aucune. Une demande ne change jamais les dates ou le prix avant décision et acceptation.</p></section>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" data-view="welcome" aria-labelledby="welcome-title" hidden>
+        <div class="portal-shell">
+          <span class="fixture-label">Guide de séjour simulé — aucune adresse ni code réel</span>
+          <h1 id="welcome-title">Préparer votre séjour</h1>
+          <div class="state-switcher" aria-label="État du guide de séjour">
+            <button type="button" data-welcome="locked" aria-pressed="true">Verrouillé</button>
+            <button type="button" data-welcome="released" aria-pressed="false">Disponible</button>
+            <button type="button" data-welcome="offline" aria-pressed="false">Hors ligne</button>
+            <button type="button" data-welcome="help" aria-pressed="false">Aide</button>
+          </div>
+          <div class="welcome-layout">
+            <nav class="phase-nav" aria-label="Sections du séjour"><strong>Avant de partir</strong><span>Arrivée</span><span>Accès</span><span>Wi-Fi et équipements</span><span>Sécurité</span><span>Recommandations</span><span>Départ</span><span>Aide</span></nav>
+            <div>
+              <div class="welcome-state" data-welcome-panel="locked">
+                <div class="lock-symbol" aria-hidden="true">◇</div><h2>Les informations sensibles ne sont pas encore disponibles</h2><p>L'adresse exacte et les instructions d'accès seront affichées lorsque les conditions configurées seront remplies, normalement 48 heures avant l'arrivée.</p><p>Aucune valeur masquée ou préchargée n'existe dans ce prototype.</p>
+              </div>
+              <div class="welcome-state" data-welcome-panel="released" hidden>
+                <h2>Informations disponibles — exemple</h2><div class="released-secret"><strong>Adresse et accès de démonstration</strong><span>CONTENU FICTIF NON UTILISABLE</span></div><p>Une procédure de secours, une plage d'arrivée et un contact urgent devront être validés.</p><button type="button">Télécharger les informations disponibles</button>
+              </div>
+              <div class="welcome-state" data-welcome-panel="offline" hidden>
+                <h2>Copie hors ligne de revue</h2><p>Générée le 10 février 2027 à 09:00 — version fictive 3.</p><div class="change-notice"><strong>Cette copie peut devenir obsolète.</strong><span>Le portail reste la source de vérité. Vérifiez les changements avant le départ.</span></div><button type="button">Régénérer le spécimen</button>
+              </div>
+              <div class="welcome-state" data-welcome-panel="help" hidden>
+                <h2>Besoin d'aide pendant le séjour ?</h2><p>Les canaux, horaires et délais réels restent à fournir.</p><dl class="help-list"><div><dt>Question courante</dt><dd>Formulaire et email surveillé</dd></div><div><dt>Problème d'arrivée</dt><dd>Chemin urgent réservé au séjour actif</dd></div><div><dt>Urgence</dt><dd>Instructions officielles à valider</dd></div></dl>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen owner-screen" data-view="owner" aria-labelledby="owner-title" hidden>
+        <div class="owner-shell">
+          <aside class="owner-nav"><strong>Chez Nours · opérations</strong><span>Tableau de bord</span><a href="#owner-calendar">Calendrier</a><span>Réservations</span><span>Paiements et documents</span><span>Contenus FR / EN / ES</span><span>Audit</span><small>Authentification MFA simulée</small></aside>
+          <div class="owner-main">
+            <span class="fixture-label">Données d'exploitation simulées</span><h1 id="owner-title">Aujourd'hui et à traiter</h1>
+            <section class="alert-queue" aria-labelledby="alerts-title"><h2 id="alerts-title">Priorités</h2>
+              <article class="owner-alert urgent"><strong>Paiement et inventaire à rapprocher</strong><span>Réservation EXEMPLE · action urgente simulée</span><button type="button" data-go="owner-calendar">Ouvrir le dossier</button></article>
+              <article class="owner-alert warning"><strong>Synchronisation Booking.com trop ancienne</strong><span>Dernière réussite fictive : il y a 38 min · ventes concernées fermées</span><button type="button" data-go="owner-calendar">Réconcilier</button></article>
+              <article class="owner-alert"><strong>Contenu espagnol incomplet</strong><span>Une section de bienvenue de revue ne peut pas être publiée.</span><button type="button">Voir les traductions</button></article>
+            </section>
+            <section class="today-section"><h2>Mouvements du jour — exemples</h2><div class="timeline-row"><time>10:00</time><strong>Départ fictif</strong><span>Préparation requise</span></div><div class="timeline-row"><time>16:00</time><strong>Arrivée fictive</strong><span>Informations d'accès non encore validées</span></div><div class="timeline-row"><time>18:10</time><strong>Hold actif fictif</strong><span>Expire dans 12 min</span></div></section>
+            <section class="health-line"><div><strong>Direct</strong><span>Source interne</span></div><div><strong>Airbnb</strong><span>État simulé : à jour</span></div><div class="warning"><strong>Booking.com</strong><span>État simulé : ancien</span></div></section>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen owner-screen" data-view="owner-calendar" aria-labelledby="calendar-title" hidden>
+        <div class="owner-shell">
+          <aside class="owner-nav"><strong>Chez Nours · opérations</strong><a href="#owner">Tableau de bord</a><span>Calendrier</span><span>Réservations</span><span>Canaux</span><small>Sources et états simulés</small></aside>
+          <div class="owner-main">
+            <span class="fixture-label">Calendrier, fraîcheur et exceptions simulés</span><h1 id="calendar-title">Calendrier unifié</h1>
+            <div class="owner-toolbar"><div class="state-switcher"><button type="button" data-calendar-view="month" aria-pressed="true">Mois</button><button type="button" data-calendar-view="list" aria-pressed="false">Liste accessible</button></div><button type="button">Bloquer des dates</button></div>
+            <div data-calendar-panel="month" class="owner-calendar-grid" aria-label="Calendrier de revue"><div class="owner-day"><strong>12</strong><span class="source direct">Direct · confirmé</span></div><div class="owner-day"><strong>13</strong><span class="source direct">Direct · confirmé</span></div><div class="owner-day"><strong>14</strong><span class="source direct">Direct · confirmé</span></div><div class="owner-day"><strong>15</strong><span class="source buffer">Préparation</span></div><div class="owner-day"><strong>16</strong><span class="source airbnb">Airbnb · occupé</span></div><div class="owner-day"><strong>17</strong><span class="source warning">Booking · ancien</span></div><div class="owner-day"><strong>18</strong><span class="source hold">Hold · 12 min</span></div></div>
+            <div data-calendar-panel="list" hidden class="calendar-list"><article><time>12–15 fév.</time><strong>Réservation directe — EXEMPLE</strong><span>Confirmée</span></article><article><time>15 fév.</time><strong>Préparation</strong><span>Tampon configuré</span></article><article><time>16 fév.</time><strong>Occupation Airbnb</strong><span>Source externe simulée</span></article><article><time>17 fév.</time><strong>Source Booking.com trop ancienne</strong><span>Vente directe fermée</span></article></div>
+            <div class="exception-layout"><section><h2>Santé des sources</h2><dl class="help-list"><div><dt>Dernière tentative</dt><dd>10:42 — échec fictif</dd></div><div><dt>Dernière réussite</dt><dd>10:04 — donnée fictive</dd></div><div><dt>Comportement sûr</dt><dd>Dates douteuses fermées</dd></div></dl><button type="button">Relancer la synchronisation simulée</button></section><section class="manual-review"><h2>Dossier prioritaire</h2><p><strong>Paiement observé, allocation à vérifier.</strong></p><p>Aucune confirmation ni remboursement n'est annoncé avant rapprochement.</p><label>Motif de décision <textarea placeholder="Requis avant une action réelle" disabled></textarea></label><button type="button" disabled>Action désactivée dans le prototype</button></section></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" data-view="states" aria-labelledby="states-title" hidden>
+        <div class="public-shell narrow">
+          <span class="fixture-label">Laboratoire d'états représentatifs</span><h1 id="states-title">Les moments imparfaits font partie de l'expérience</h1>
+          <div class="state-lab">
+            <article><h2>Chargement</h2><div class="skeleton-line"></div><div class="skeleton-line short"></div><p class="small">Une seule annonce utile, sans répétition.</p></article>
+            <article><h2>Vide</h2><p><strong>Aucun séjour à afficher.</strong></p><p>Une nouvelle réservation apparaîtra ici après confirmation.</p><button type="button">Découvrir les disponibilités</button></article>
+            <article><h2>Données partielles</h2><p><strong>Les photos ne sont pas disponibles.</strong></p><p>Les faits essentiels restent lisibles. Réessayez sans supposer que l'image a chargé.</p><button type="button">Réessayer</button></article>
+            <article class="danger"><h2>Erreur récupérable</h2><p><strong>Le devis n'a pas pu être actualisé.</strong></p><p>Vos dates et coordonnées sont conservées. Aucun paiement n'a été lancé.</p><button type="button">Actualiser le devis</button></article>
+            <article><h2>Désactivé</h2><button type="button" disabled>Continuer</button><p>La raison doit être proche : acceptez d'abord les conditions de revue.</p></article>
+            <article class="success"><h2>Succès</h2><p><strong>Demande envoyée.</strong></p><p>Les dates et le prix n'ont pas encore changé. Vous serez informé de la décision.</p></article>
+          </div>
+          <div class="locale-expansion"><h2>Échantillon d'expansion linguistique</h2><p lang="fr">Nous ne pouvons pas confirmer ces dates maintenant.</p><p lang="en">We cannot confirm these dates right now.</p><p lang="es">No podemos confirmar estas fechas en este momento.</p></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="prototype-footer">
+      <p>Prototype de revue uniquement · aucune réservation, aucun paiement, aucun message, aucune donnée réelle.</p>
+      <p><a href="../direction.md">Direction</a> · <a href="../state-matrix.md">Matrice d'états</a> · <a href="../content-media-checklist.md">Entrées requises</a></p>
+    </footer>
+
+    <script src="prototype.js"></script>
+  </body>
+</html>

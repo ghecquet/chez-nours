@@ -1,0 +1,12 @@
+name = "chez-nours-api"
+main = "src/worker.ts"
+compatibility_date = "2026-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chez-nours"
+database_id = "REPLACE_AT_DEPLOYMENT"
+
+[vars]
+ALLOWED_ORIGIN = "https://chez-nours.com"
+PROPERTY_SLUG = "chez-nours"

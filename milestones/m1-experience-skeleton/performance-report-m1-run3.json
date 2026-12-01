@@ -1,0 +1,55 @@
+{
+  "measuredAt": "2026-11-02T08:13:50.646Z",
+  "baseUrl": "http://127.0.0.1:4396",
+  "profile": {
+    "viewportCssPixels": {
+      "width": 390,
+      "height": 844
+    },
+    "deviceScaleFactor": 3,
+    "cpuSlowdown": 4,
+    "network": {
+      "downloadMbps": 9,
+      "uploadMbps": 1.5,
+      "roundTripLatencyMs": 85
+    },
+    "cache": "disabled; fresh browser context"
+  },
+  "routes": {
+    "discovery": {
+      "navigationWallTimeMs": 1011,
+      "lcpMs": 300,
+      "cls": 0,
+      "tbtMs": 2,
+      "fcpMs": 300
+    },
+    "availabilityAndQuote": {
+      "interactionWallTimeMs": 390,
+      "visibleQuote": true
+    },
+    "bookingDetails": {
+      "interactionWallTimeMs": 56,
+      "visibleForm": true
+    }
+  },
+  "transferredJavaScript": {
+    "encodedBytes": 115249,
+    "encodedKiB": 112.55,
+    "resources": [
+      {
+        "url": "http://127.0.0.1:4396/app.js",
+        "encodedBytes": 115249
+      }
+    ]
+  },
+  "browser": {
+    "name": "Chromium",
+    "version": "145.0.7632.6"
+  },
+  "node": "v26.12.1",
+  "limitations": [
+    "Synthetic skeleton with placeholder property media, not a production build or approved property photography.",
+    "Local loopback server; transport latency and CPU were throttled in Chromium, but this is lab evidence only.",
+    "Core Web Vitals field p75 cannot be established from this local run."
+  ]
+}

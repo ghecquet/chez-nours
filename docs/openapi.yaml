@@ -1,0 +1,949 @@
+openapi: 3.1.0
+info:
+  title: Chez Nours API
+  version: 0.1.0
+  description: >-
+    Contrat MVP pour le site public, le parcours de réservation directe et
+    l'espace propriétaire. Les prix et politiques sont des données configurées.
+servers:
+  - url: https://api.chez-nours.com
+    description: Production (cible)
+  - url: https://api.preview.chez-nours.com
+    description: Prévisualisation (cible)
+tags:
+  - name: Public
+  - name: Traveler
+  - name: Owner
+  - name: Webhooks
+paths:
+  /v1/properties/{propertySlug}:
+    get:
+      tags: [Public]
+      operationId: getProperty
+      summary: Retourne le contenu publié d'un logement
+      parameters:
+        - $ref: '#/components/parameters/PropertySlug'
+      responses:
+        '200':
+          description: Contenu publié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Property'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/properties/{propertySlug}/availability:
+    get:
+      tags: [Public]
+      operationId: getAvailability
+      summary: Retourne les nuits disponibles sur une période
+      parameters:
+        - $ref: '#/components/parameters/PropertySlug'
+        - $ref: '#/components/parameters/FromDate'
+        - $ref: '#/components/parameters/ToDate'
+      responses:
+        '200':
+          description: Disponibilités calculées au moment de la requête
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+  /v1/quotes:
+    post:
+      tags: [Public]
+      operationId: createQuote
+      summary: Calcule un devis non bloquant
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+      responses:
+        '201':
+          description: Devis calculé ; ne réserve pas les dates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/holds:
+    post:
+      tags: [Public]
+      operationId: createHold
+      summary: Verrouille atomiquement les dates pendant 30 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldRequest'
+      responses:
+        '201':
+          description: Hold actif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hold'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/holds/{holdId}:
+    get:
+      tags: [Public]
+      operationId: getHold
+      summary: Consulte l'état d'un hold
+      parameters:
+        - $ref: '#/components/parameters/HoldId'
+      responses:
+        '200':
+          description: État du hold
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hold'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/holds/{holdId}/checkout-session:
+    post:
+      tags: [Public]
+      operationId: createCheckoutSession
+      summary: Crée une session Stripe Checkout pour un hold actif
+      parameters:
+        - $ref: '#/components/parameters/HoldId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutSessionRequest'
+      responses:
+        '201':
+          description: Session créée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutSession'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/traveler/reservation:
+    get:
+      tags: [Traveler]
+      operationId: getTravelerReservation
+      summary: Consulte la réservation liée au jeton du voyageur
+      security:
+        - travelerToken: []
+      responses:
+        '200':
+          description: Réservation accessible par le jeton
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TravelerReservation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/webhooks/stripe:
+    post:
+      tags: [Webhooks]
+      operationId: receiveStripeWebhook
+      summary: Reçoit un événement Stripe signé
+      description: >-
+        Endpoint serveur à serveur. La signature Stripe-Signature est vérifiée
+        sur le corps brut. Les identifiants d'événement sont idempotents.
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Événement accepté ou déjà traité
+        '400':
+          $ref: '#/components/responses/ValidationError'
+  /v1/admin/calendar:
+    get:
+      tags: [Owner]
+      operationId: getOwnerCalendar
+      summary: Retourne réservations, holds, blocages et indisponibilités OTA
+      security:
+        - ownerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PropertyIdQuery'
+        - $ref: '#/components/parameters/FromDate'
+        - $ref: '#/components/parameters/ToDate'
+      responses:
+        '200':
+          description: Événements du calendrier unifié
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, syncFreshness]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CalendarItem'
+                  syncFreshness:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SyncSourceStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/admin/reservations:
+    get:
+      tags: [Owner]
+      operationId: listReservations
+      summary: Liste les réservations
+      security:
+        - ownerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PropertyIdQuery'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReservationStatus'
+      responses:
+        '200':
+          description: Réservations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OwnerReservation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/admin/reservations/{reservationId}:
+    get:
+      tags: [Owner]
+      operationId: getOwnerReservation
+      summary: Consulte une réservation
+      security:
+        - ownerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReservationId'
+      responses:
+        '200':
+          description: Réservation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnerReservation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/blocks:
+    post:
+      tags: [Owner]
+      operationId: createManualBlock
+      summary: Bloque manuellement une période
+      security:
+        - ownerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualBlockRequest'
+      responses:
+        '201':
+          description: Blocage créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualBlock'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/admin/blocks/{blockId}:
+    delete:
+      tags: [Owner]
+      operationId: deleteManualBlock
+      summary: Supprime un blocage manuel
+      security:
+        - ownerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BlockId'
+      responses:
+        '204':
+          description: Blocage supprimé
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/ical-sources:
+    get:
+      tags: [Owner]
+      operationId: listIcalSources
+      summary: Liste l'état des sources iCal configurées
+      description: Les URL iCal brutes ne sont jamais retournées.
+      security:
+        - ownerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PropertyIdQuery'
+      responses:
+        '200':
+          description: Sources et métadonnées non sensibles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/IcalSource'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/admin/ical-sources/{provider}:
+    put:
+      tags: [Owner]
+      operationId: configureIcalSource
+      summary: Configure ou remplace une source iCal
+      description: L'URL est acceptée en écriture, chiffrée au repos et jamais renvoyée.
+      security:
+        - ownerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IcalProviderPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IcalSourceConfiguration'
+      responses:
+        '200':
+          description: Source configurée ; réponse expurgée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IcalSource'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Owner]
+      operationId: disableIcalSource
+      summary: Désactive une source iCal et révoque son URL stockée
+      security:
+        - ownerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IcalProviderPath'
+      responses:
+        '204':
+          description: Source désactivée ; les événements importés sont réconciliés par le serveur
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/sync-runs:
+    post:
+      tags: [Owner]
+      operationId: startCalendarSync
+      summary: Déclenche une synchronisation iCal limitée en fréquence
+      security:
+        - ownerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [propertyId]
+              properties:
+                propertyId:
+                  $ref: '#/components/schemas/Uuid'
+      responses:
+        '202':
+          description: Synchronisation acceptée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncRun'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /v1/admin/sync-runs/{syncRunId}:
+    get:
+      tags: [Owner]
+      operationId: getCalendarSync
+      summary: Consulte une synchronisation iCal
+      security:
+        - ownerAuth: []
+      parameters:
+        - name: syncRunId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: État de synchronisation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncRun'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    ownerAuth:
+      type: openIdConnect
+      openIdConnectUrl: https://identity.example.invalid/.well-known/openid-configuration
+      description: URL à remplacer par celle du fournisseur OIDC retenu.
+    travelerToken:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: Jeton de capacité opaque reçu par lien sécurisé.
+  parameters:
+    PropertySlug:
+      name: propertySlug
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+    PropertyIdQuery:
+      name: propertyId
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    FromDate:
+      name: from
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+    ToDate:
+      name: to
+      in: query
+      required: true
+      description: Date de fin exclusive.
+      schema:
+        type: string
+        format: date
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 128
+    HoldId:
+      name: holdId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    ReservationId:
+      name: reservationId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    BlockId:
+      name: blockId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    IcalProviderPath:
+      name: provider
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/IcalProvider'
+  responses:
+    ValidationError:
+      description: Requête invalide
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Authentification absente ou invalide
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: >-
+        Conflit métier : dates indisponibles, ressource périmée, clé
+        d'idempotence incompatible, ou réservation non configurée. Dans ce
+        dernier cas, Problem.code vaut PROPERTY_BOOKING_NOT_CONFIGURED.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RateLimited:
+      description: Limite de fréquence atteinte
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: integer
+          minimum: 0
+          description: Montant dans la plus petite unité de la devise.
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+    DateRange:
+      type: object
+      required: [checkIn, checkOut]
+      properties:
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+          description: Date de départ exclusive.
+    Property:
+      type: object
+      required: [id, slug, name, locale, timezone, currency, bookingConfigured, content]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        slug:
+          type: string
+        name:
+          type: string
+        locale:
+          const: fr-FR
+        timezone:
+          type: string
+          examples: [Europe/Paris]
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        bookingConfigured:
+          type: boolean
+          description: >-
+            False tant que les tarifs, frais ou règles obligatoires sont absents.
+            Le frontend ferme alors le parcours devis/hold, mais le serveur reste
+            autoritaire et renvoie PROPERTY_BOOKING_NOT_CONFIGURED si nécessaire.
+        content:
+          type: object
+          description: Contenu éditorial publié et versionné.
+          additionalProperties: true
+    AvailabilityResponse:
+      type: object
+      required: [propertyId, from, to, nights, generatedAt]
+      properties:
+        propertyId:
+          $ref: '#/components/schemas/Uuid'
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        nights:
+          type: array
+          items:
+            type: object
+            required: [date, available]
+            properties:
+              date:
+                type: string
+                format: date
+              available:
+                type: boolean
+              minimumStay:
+                type: integer
+                minimum: 1
+        generatedAt:
+          type: string
+          format: date-time
+    QuoteRequest:
+      allOf:
+        - $ref: '#/components/schemas/DateRange'
+        - type: object
+          required: [propertyId]
+          properties:
+            propertyId:
+              $ref: '#/components/schemas/Uuid'
+    Quote:
+      type: object
+      required: [id, propertyId, stay, lineItems, total, expiresAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        propertyId:
+          $ref: '#/components/schemas/Uuid'
+        stay:
+          $ref: '#/components/schemas/DateRange'
+        lineItems:
+          type: array
+          items:
+            type: object
+            required: [code, label, amount]
+            properties:
+              code:
+                type: string
+              label:
+                type: string
+              amount:
+                $ref: '#/components/schemas/Money'
+        total:
+          $ref: '#/components/schemas/Money'
+        expiresAt:
+          type: string
+          format: date-time
+    GuestDetails:
+      type: object
+      required: [firstName, lastName, email, nationality]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+        lastName:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        nationality:
+          type: string
+          minLength: 2
+          maxLength: 2
+          description: Nationalité du booker au format ISO 3166-1 alpha-2; FR et ES sont les choix prioritaires dans l'interface.
+          examples: [FR, ES]
+        phone:
+          type: string
+          description: Optionnel tant que les exigences métier ne l'imposent pas.
+    TravellerName:
+      type: object
+      required: [fullName]
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+    HoldRequest:
+      type: object
+      required: [quoteId, guest, guestCount]
+      properties:
+        quoteId:
+          $ref: '#/components/schemas/Uuid'
+        guest:
+          $ref: '#/components/schemas/GuestDetails'
+        guestCount:
+          type: integer
+          minimum: 1
+        travellers:
+          type: array
+          minItems: 1
+          description: Facultatif pour un booker français. Obligatoire pour toute autre nationalité et doit alors contenir exactement guestCount noms, booker compris.
+          items:
+            $ref: '#/components/schemas/TravellerName'
+    HoldStatus:
+      type: string
+      enum: [ACTIVE, CONSUMED, EXPIRED, RELEASED]
+    Hold:
+      type: object
+      required: [id, status, paymentStatus, quote, expiresAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          $ref: '#/components/schemas/HoldStatus'
+        paymentStatus:
+          $ref: '#/components/schemas/PaymentStatus'
+        reservationId:
+          type: [string, 'null']
+          format: uuid
+          description: Présent lorsque le hold a été consommé par une réservation confirmée.
+        quote:
+          $ref: '#/components/schemas/Quote'
+        expiresAt:
+          type: string
+          format: date-time
+    PaymentStatus:
+      type: string
+      enum: [NOT_STARTED, CREATED, PROCESSING, SUCCEEDED, FAILED, EXPIRED]
+    CheckoutSessionRequest:
+      type: object
+      required: [successUrl, cancelUrl]
+      properties:
+        successUrl:
+          type: string
+          format: uri
+        cancelUrl:
+          type: string
+          format: uri
+    CheckoutSession:
+      type: object
+      required: [id, checkoutUrl, expiresAt]
+      properties:
+        id:
+          type: string
+          description: Identifiant opaque de session de paiement.
+        checkoutUrl:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+    ReservationStatus:
+      type: string
+      enum: [PENDING_PAYMENT, CONFIRMED, EXPIRED, REFUND_PENDING, CANCELLED]
+    ReservationOrigin:
+      type: string
+      enum: [DIRECT, AIRBNB_ICAL, BOOKING_ICAL, MANUAL]
+    TravelerReservation:
+      type: object
+      required: [id, property, stay, status, total]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        property:
+          type: object
+          required: [name, slug]
+          properties:
+            name:
+              type: string
+            slug:
+              type: string
+        stay:
+          $ref: '#/components/schemas/DateRange'
+        status:
+          $ref: '#/components/schemas/ReservationStatus'
+        total:
+          $ref: '#/components/schemas/Money'
+        guest:
+          $ref: '#/components/schemas/GuestDetails'
+    OwnerReservation:
+      allOf:
+        - $ref: '#/components/schemas/TravelerReservation'
+        - type: object
+          required: [origin, createdAt, updatedAt]
+          properties:
+            origin:
+              $ref: '#/components/schemas/ReservationOrigin'
+            externalReference:
+              type: [string, 'null']
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    CalendarItem:
+      type: object
+      required: [id, propertyId, kind, range, label]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        propertyId:
+          $ref: '#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum: [RESERVATION, HOLD, MANUAL_BLOCK, OTA_BUSY]
+        range:
+          $ref: '#/components/schemas/DateRange'
+        label:
+          type: string
+        origin:
+          $ref: '#/components/schemas/ReservationOrigin'
+        status:
+          type: string
+    ManualBlockRequest:
+      allOf:
+        - $ref: '#/components/schemas/DateRange'
+        - type: object
+          required: [propertyId]
+          properties:
+            propertyId:
+              $ref: '#/components/schemas/Uuid'
+            reason:
+              type: string
+              maxLength: 500
+    ManualBlock:
+      allOf:
+        - $ref: '#/components/schemas/ManualBlockRequest'
+        - type: object
+          required: [id, createdAt]
+          properties:
+            id:
+              $ref: '#/components/schemas/Uuid'
+            createdAt:
+              type: string
+              format: date-time
+    SyncState:
+      type: string
+      enum: [IDLE, RUNNING, SUCCEEDED, FAILED, RETRY_SCHEDULED]
+    IcalProvider:
+      type: string
+      enum: [AIRBNB, BOOKING]
+    IcalSourceConfiguration:
+      type: object
+      required: [propertyId, url]
+      properties:
+        propertyId:
+          $ref: '#/components/schemas/Uuid'
+        url:
+          type: string
+          format: uri
+          pattern: '^https://'
+          writeOnly: true
+          description: URL secrète acceptée uniquement en écriture.
+    IcalSource:
+      type: object
+      required: [propertyId, provider, configured, enabled]
+      properties:
+        propertyId:
+          $ref: '#/components/schemas/Uuid'
+        provider:
+          $ref: '#/components/schemas/IcalProvider'
+        configured:
+          type: boolean
+        enabled:
+          type: boolean
+        sourceHint:
+          type: [string, 'null']
+          description: Indication non réversible, par exemple le nom d'hôte ; jamais l'URL ou son secret.
+        configuredAt:
+          type: [string, 'null']
+          format: date-time
+        lastSuccessAt:
+          type: [string, 'null']
+          format: date-time
+        lastErrorCode:
+          type: [string, 'null']
+        importedEventCount:
+          type: integer
+          minimum: 0
+    SyncSourceStatus:
+      type: object
+      required: [provider, state]
+      properties:
+        provider:
+          $ref: '#/components/schemas/IcalProvider'
+        state:
+          $ref: '#/components/schemas/SyncState'
+        lastSuccessAt:
+          type: [string, 'null']
+          format: date-time
+        nextAttemptAt:
+          type: [string, 'null']
+          format: date-time
+        lastErrorCode:
+          type: [string, 'null']
+    SyncRun:
+      type: object
+      required: [id, propertyId, state, requestedAt, sources]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        propertyId:
+          $ref: '#/components/schemas/Uuid'
+        state:
+          $ref: '#/components/schemas/SyncState'
+        requestedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncSourceStatus'
+    Problem:
+      type: object
+      required: [type, title, status, code, correlationId]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        code:
+          type: string
+          description: Code applicatif stable exploitable par le frontend.
+        correlationId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field:
+                type: string
+              code:
+                type: string
+              message:
+                type: string

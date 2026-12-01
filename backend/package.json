@@ -1,0 +1,9 @@
+{
+  "name": "chez-nours-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "check": "node --experimental-strip-types --check src/worker.ts"
+  }
+}

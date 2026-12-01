@@ -1,0 +1,60 @@
+{
+  "measuredAt": "2026-11-03T21:12:32.646Z",
+  "baseUrl": "http://127.0.0.1:4396",
+  "candidate": {
+    "candidateId": "m1-fc018cdd024fa98e",
+    "candidateSha256": "fc018cdd024fa98eee851e1d87ae393710a165677b4e719369175a3fe472f96d",
+    "gitHead": "fa5a80c46bb4123dc577c482c4e480db0d8eb8d0"
+  },
+  "profile": {
+    "viewportCssPixels": {
+      "width": 390,
+      "height": 844
+    },
+    "deviceScaleFactor": 3,
+    "cpuSlowdown": 4,
+    "network": {
+      "downloadMbps": 9,
+      "uploadMbps": 1.5,
+      "roundTripLatencyMs": 85
+    },
+    "cache": "disabled; fresh browser context"
+  },
+  "routes": {
+    "discovery": {
+      "navigationWallTimeMs": 1137,
+      "lcpMs": 320,
+      "cls": 0,
+      "tbtMs": 8,
+      "fcpMs": 320
+    },
+    "availabilityAndQuote": {
+      "interactionWallTimeMs": 462,
+      "visibleQuote": true
+    },
+    "bookingDetails": {
+      "interactionWallTimeMs": 54,
+      "visibleForm": true
+    }
+  },
+  "transferredJavaScript": {
+    "encodedBytes": 135004,
+    "encodedKiB": 131.84,
+    "resources": [
+      {
+        "url": "http://127.0.0.1:4396/app.js",
+        "encodedBytes": 135004
+      }
+    ]
+  },
+  "browser": {
+    "name": "Google Chrome",
+    "version": "156.0.8078.80"
+  },
+  "node": "v22.14.0",
+  "limitations": [
+    "Synthetic skeleton with placeholder property media, not a production build or approved property photography.",
+    "Local loopback server; transport latency and CPU were throttled in Chromium, but this is lab evidence only.",
+    "Core Web Vitals field p75 cannot be established from this local run."
+  ]
+}
