@@ -25,7 +25,7 @@ export class SmoobuTestCheckoutError extends Error {
 }
 
 export function createSmoobuTestCheckout({ key, secret, pricing, journal, fetchImpl, stripe, now = Date.now,
-  guestCheckout = false, readDepositMinor = () => 0, prepareStayLink }) {
+  guestCheckout = false, accountMode = 'test', readDepositMinor = () => 0, prepareStayLink }) {
   const credentials = { key, secret, fetchImpl };
   let running;
   const archivedPath = requestId => journal + '.' + requestId + '.cancelled';
@@ -131,7 +131,7 @@ export function createSmoobuTestCheckout({ key, secret, pricing, journal, fetchI
 
   function stripeSnapshot(record) {
     const { attemptId, holdExpiresAt, expiresAt } = record.stripe;
-    const environment = 'SYNTHETIC_REVIEW_FIXTURE';
+    const environment = accountMode === 'live' ? 'SMOOBU_LIVE' : 'SYNTHETIC_REVIEW_FIXTURE';
     const accommodationMinor = record.totalMinor - (record.cleaningFeeMinor ?? 0) - (record.touristTaxMinor ?? 0);
     const quote = {
       environment, quoteId: attemptId, flowId: attemptId, currency: 'EUR',
@@ -153,7 +153,10 @@ export function createSmoobuTestCheckout({ key, secret, pricing, journal, fetchI
           amountMinor: record.depositMinor, currency: 'EUR',
         }] : []),
       ],
-      totalMinor: record.totalMinor + (record.depositMinor ?? 0), pricingVersion: 'smoobu-staging-preview-v1',
+      ...(accountMode === 'live' && record.termsAcceptance ? {
+        terms: { version: record.termsAcceptance.version, sha256: record.termsAcceptance.sha256 },
+      } : {}),
+      totalMinor: record.totalMinor + (record.depositMinor ?? 0), pricingVersion: accountMode === 'live' ? 'smoobu-live-v1' : 'smoobu-staging-preview-v1',
     };
     const hold = { environment, holdId: attemptId, flowId: attemptId, quote,
       status: 'ACTIVE', paymentStatus: 'PENDING', expiresAt: holdExpiresAt };
@@ -212,7 +215,7 @@ export function createSmoobuTestCheckout({ key, secret, pricing, journal, fetchI
       const { attemptId, createdAt, expiresAt } = record.stripe;
       const matches = await stripe.adapter.listCheckoutSessionsByAttempt({ attemptId, createdAt, expiresAt: Date.parse(expiresAt) });
       if (!matches.length) return current;
-      if (matches.length !== 1 || matches[0].livemode !== false) {
+      if (matches.length !== 1 || matches[0].livemode !== (accountMode === 'live')) {
         throw new SmoobuTestCheckoutError('SMOOBU_TEST_STRIPE_SESSION_MISMATCH');
       }
       sessionId = matches[0].id;
@@ -425,7 +428,7 @@ export function createSmoobuTestCheckout({ key, secret, pricing, journal, fetchI
         }
         const result = await stripe.adapter.createCheckoutSession({
           ...stripeSnapshot(record),
-          idempotencyKey: 'cn_m1_smoobu_' + record.stripe.attemptId,
+          idempotencyKey: (accountMode === 'live' ? 'cn_live_smoobu_' : 'cn_m1_smoobu_') + record.stripe.attemptId,
           idempotentReplay: replay,
         });
         await save({ ...record, stripe: { ...record.stripe, ...result, state: 'open' } });

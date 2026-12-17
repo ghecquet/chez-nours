@@ -5,6 +5,7 @@ import Stripe from 'stripe';
 import stripePackage from '../node_modules/stripe/package.json' with { type: 'json' };
 import {
   createStripeTestAdapter,
+  createStripeAdapter,
   STRIPE_API_VERSION,
   STRIPE_SDK_VERSION,
   STRIPE_TEST_EVENTS,
@@ -276,4 +277,51 @@ test('retrieved Checkout Session must match mode, card payment, frozen amount an
   assert.deepEqual(service.validateRetrievedSession({
     session: { ...session, status: 'open', payment_status: 'unpaid' }, hold, quote, attemptId,
   }), { classification: 'VERIFYING', reasonCodes: ['PAYMENT_NOT_PAID'] });
+});
+
+test('live adapter verifies paid sessions and rejects test credentials, events and altered payments', async () => {
+  // Deliberately short, nonfunctional value for the mocked SDK.
+  const liveKey = 'rk_live_fixture';
+  const client = new Stripe(liveKey, { apiVersion: STRIPE_API_VERSION });
+  let created;
+  client.checkout.sessions.create = async params => {
+    created = params;
+    return { id: 'cs_live_fixture', url: 'https://checkout.stripe.com/c/pay/cs_live_fixture',
+      livemode: true, expires_at: params.expires_at };
+  };
+  const options = { stripe: client, secretKey: liveKey, webhookSecret,
+    accountMode: 'live', returnBaseUrl: 'https://chez-nours.com',
+    allowedPublicOrigins: ['https://chez-nours.com'], now: () => nowMs, checkoutLabelSuffix: '' };
+  const liveAdapter = createStripeAdapter(options);
+  const liveQuote = { ...quote, environment: 'SMOOBU_LIVE' };
+  const liveHold = { ...hold, environment: 'SMOOBU_LIVE', quote: liveQuote };
+  const input = { quote: liveQuote, hold: liveHold, attemptId: randomUUID(),
+    idempotencyKey: 'cn_live_smoobu_' + randomUUID(),
+    checkoutExpiresAt: new Date(nowMs + 31 * 60_000).toISOString() };
+  client.checkout.sessions.retrieve = async id => ({ id });
+  assert.equal((await liveAdapter.retrieveCheckoutSession('cs_live_fixture')).id, 'cs_live_fixture');
+  await assert.rejects(liveAdapter.retrieveCheckoutSession('cs_test_fixture'), { code: 'STRIPE_SESSION_ID_INVALID' });
+  const result = await liveAdapter.createCheckoutSession(input);
+  assert.equal(result.environment, 'STRIPE_LIVE');
+  assert.equal(created.metadata.environment, 'chez-nours-live');
+  const session = { id: result.sessionId, livemode: true, mode: 'payment',
+    status: 'complete', payment_status: 'paid', currency: 'eur', amount_total: liveQuote.totalMinor,
+    expires_at: created.expires_at, client_reference_id: liveHold.holdId,
+    payment_method_types: ['card'], metadata: created.metadata,
+    payment_intent: { livemode: true, status: 'succeeded', currency: 'eur',
+      amount_received: liveQuote.totalMinor, metadata: { attempt_id: input.attemptId } } };
+  assert.equal(liveAdapter.validateRetrievedSession({ ...input, session }).classification, 'PAYMENT_VERIFIED');
+  assert.equal(liveAdapter.validateRetrievedSession({ ...input,
+    session: { ...session, payment_intent: { ...session.payment_intent, amount_received: 1 } },
+  }).classification, 'MANUAL_REVIEW');
+  for (const livemode of [true, false]) {
+    const { payload, signature } = signedEvent({ id: 'evt_live_fixture', type: 'checkout.session.completed', livemode });
+    if (livemode) assert.equal(liveAdapter.verifyWebhook(payload, signature).supported, true);
+    else assert.throws(() => liveAdapter.verifyWebhook(payload, signature), { code: 'STRIPE_TEST_EVENT_REJECTED' });
+  }
+  assert.throws(() => createStripeAdapter({ ...options, secretKey }), { code: 'STRIPE_TEST_SECRET_REQUIRED' });
+  assert.throws(() => createStripeTestAdapter(options), { code: 'STRIPE_TEST_SECRET_REQUIRED' });
+  await assert.rejects(liveAdapter.createCheckoutSession({ ...input, quote }), { code: 'STRIPE_QUOTE_INVALID' });
+  client.checkout.sessions.create = async () => ({ ...session, livemode: false });
+  await assert.rejects(liveAdapter.createCheckoutSession(input), { code: 'STRIPE_TEST_SESSION_INVALID' });
 });

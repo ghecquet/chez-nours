@@ -503,7 +503,7 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
   response.end(request.method === 'HEAD' ? undefined : content);
 }
 
-export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuCancellationWebhookToken = null, airbnbStays = null, airbnbWebhookToken = null, guidePdfDirectory = null, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
+export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuStripeLive = false, smoobuCancellationWebhookToken = null, airbnbStays = null, airbnbWebhookToken = null, guidePdfDirectory = null, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
   if (!demoMailKey) throw new Error('demoMailKey is required');
   if (!bookingDemoService) throw new Error('bookingDemoService is required');
   if (beds24SyncDb) ensureBeds24SyncSchema(beds24SyncDb);
@@ -573,7 +573,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
         const synced = await postgresGuestService.syncSmoobuCancellation(event);
         return sendJson(response, 200, { received: true, synced });
       }
-      if (request.method === 'POST' && url.pathname === '/api/v1/webhooks/stripe-smoobu-test') {
+      if (request.method === 'POST' && url.pathname === (smoobuStripeLive ? '/api/v1/webhooks/stripe' : '/api/v1/webhooks/stripe-smoobu-test')) {
         if (!smoobuStripeEnabled || ownerHost || origin !== guestOrigin || url.search) throw new AuthError('NOT_FOUND', 404);
         const rawBody = await bodyBuffer(request);
         const signature = request.headers['stripe-signature'];

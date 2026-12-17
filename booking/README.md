@@ -94,13 +94,17 @@ Set `SMOOBU_DEPOSIT_ADDON_ID` to the property's required, untaxed, fixed-price d
 
 When refunding a security deposit, open the original Stripe payment and issue a partial refund for the deposit amount shown in the confirmation. The Smoobu cancellation workflow describes any negotiated refund of the stay price. Handle the deposit portion in Stripe as well when cancelling a paid reservation. The app does not initiate a refund or change the deposit flag after a manual refund.
 
-### Prepare the main hostname with Stripe Test
+### Production checkout
 
-The persistent VM runs `node server/main.mjs` with `PUBLIC_ORIGIN=https://chez-nours.com` and `LOCAL_TUNNEL_PREVIEW=true`. Route `chez-nours.com` and `owner.chez-nours.com` to the same loopback listener and preserve the incoming Host header. Use separate PostgreSQL URLs for configuration and operations, and set `AUTH_STATE_DIRECTORY` and `SMOOBU_STATE_DIRECTORY` to persistent private directories. The guest hostname suppresses the local demo. The main hostname rehearsal should stay private while Stripe Test is in use.
+The persistent VM serves `https://chez-nours.com` and `https://owner.chez-nours.com` from the same loopback listener behind Cloudflare Tunnel. Preserve incoming Host headers. Use separate PostgreSQL databases for configuration and operations, with persistent private identity and Smoobu state directories.
 
-`SMOOBU_READ_ONLY_ENV_FILE` supplies the Smoobu credentials for availability. The direct checkout switches retain the same isolated-inventory requirement and Stripe Test guard as staging. With Airbnb taking real bookings for the same property, leave the Smoobu test checkout switches off. When testing on isolated inventory, use a Stripe Test webhook destination for the chosen guest hostname and its own signing secret. The Stripe CLI helper and Smoobu registration script use `PUBLIC_ORIGIN` for their callback URLs and default to staging.
+Set `SMOOBU_LIVE_CHECKOUT=true`, `SMOOBU_GUEST_CHECKOUT=true`, `SMOOBU_TEST_CHECKOUT=false` and `NODE_ENV=production`. Set `SMOOBU_STRIPE_ENV_FILE` to a private file containing `STRIPE_SECRET_KEY` with a live restricted key and `STRIPE_WEBHOOK_SECRET` with the production endpoint's signing secret. The live adapter requires the main HTTPS origin and rejects test credentials, sessions and events. Staging retains its separate sandbox credentials and existing test guards.
 
-The Airbnb portal can be configured independently using `SMOOBU_AIRBNB_STAYS=true` and `SMOOBU_GUIDE_PDF_DIRECTORY` pointing to the private French, English and Spanish PDFs. The main hostname leaves Airbnb link publishing off by default. Switch off staging’s link publisher before enabling `SMOOBU_AIRBNB_PUBLISH_LINKS=true` on the VM and registering its Airbnb callback. Only one publisher should write the reservation link in Smoobu.
+Register `https://chez-nours.com/api/v1/webhooks/stripe` in Stripe for snapshot events `checkout.session.completed` and `checkout.session.expired`, using API version `2026-10-28.endive`. Completed payments are verified against the canonical session, amount, currency, metadata and expanded PaymentIntent before marking a Smoobu reservation paid. API retries preserve the attempt's idempotency key. A missing creation response is reconciled through Stripe before retrying.
+
+Supply Smoobu credentials through `SMOOBU_READ_ONLY_ENV_FILE`. Configure the direct channel ID and deposit add-on ID through private environment variables. Enable `SMOOBU_GUEST_OTP=true` for direct guest access and `SMOOBU_AIRBNB_STAYS=true` with `SMOOBU_GUIDE_PDF_DIRECTORY` pointing to the three private translated guides. Direct paid bookings publish their `stayLink` through the same guest portal.
+
+Only one environment should publish Airbnb links. Enable `SMOOBU_AIRBNB_PUBLISH_LINKS=true` on production after verifying the public portal, and register the Smoobu Airbnb and cancellation callbacks for the main hostname. Staging's publisher must be disabled before this switch.
 
 ## Local database recovery
 

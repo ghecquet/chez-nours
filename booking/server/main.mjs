@@ -10,6 +10,7 @@ import Stripe from 'stripe';
 import { assertLocalRuntime, loadOrCreateSecret } from '../services/identity/src/runtime.mjs';
 import {
   createStripeTestAdapter,
+  createStripeAdapter,
   STRIPE_API_VERSION,
 } from '../services/identity/src/stripe-test-adapter.mjs';
 import {
@@ -42,7 +43,9 @@ import { PostgresOwnerAuthService } from '../services/identity/src/postgres-owne
 
 const serverDirectory = dirname(fileURLToPath(import.meta.url));
 const bookingRoot = resolve(serverDirectory, '..');
-const runtime = assertLocalRuntime({ ...process.env, AUTH_PORT: process.env.AUTH_PORT ?? '4396' });
+const runtime = assertLocalRuntime({ ...process.env, AUTH_PORT: process.env.AUTH_PORT ?? '4396' }, {
+  allowProduction: process.env.SMOOBU_LIVE_CHECKOUT === 'true' && process.env.PUBLIC_ORIGIN === SITE_ORIGIN,
+});
 const origin = new URL(`http://${runtime.host === '::1' ? '[::1]' : runtime.host}:${runtime.port}`).origin;
 const ownerOrigin = `http://owner.chez-nours.localhost:${runtime.port}`;
 const publicOrigin = String(process.env.PUBLIC_ORIGIN ?? origin).replace(/\/$/, '');
@@ -143,6 +146,11 @@ let airbnbReconciliation = null;
 let airbnbReconciliationTimer = null;
 let smoobuTestAccessKey = null;
 let smoobuStripeEnabled = false;
+const enableSmoobuLiveCheckout = process.env.SMOOBU_LIVE_CHECKOUT === 'true';
+const smoobuStripeEnvFile = enableSmoobuLiveCheckout ? process.env.SMOOBU_STRIPE_ENV_FILE : process.env.SMOOBU_STRIPE_TEST_ENV_FILE;
+if (enableSmoobuLiveCheckout && (!canonicalSitePreview || !pgRuntimeEnabled || process.env.SMOOBU_GUEST_CHECKOUT !== 'true' || process.env.SMOOBU_TEST_CHECKOUT === 'true')) {
+  throw new Error('Live checkout requires the main site, persistent PostgreSQL and disabled test checkout');
+}
 const enableSmoobuTestCheckout = process.env.SMOOBU_TEST_CHECKOUT === 'true';
 const enableSmoobuGuestCheckout = process.env.SMOOBU_GUEST_CHECKOUT === 'true';
 const depositAddonId = process.env.SMOOBU_DEPOSIT_ADDON_ID ? Number(process.env.SMOOBU_DEPOSIT_ADDON_ID) : undefined;
@@ -186,8 +194,8 @@ if (enableAirbnbStays && enableSmoobuGuestCheckout && (!Number.isSafeInteger(dir
 if (enableSmoobuGuestOtp && (!enableSmoobuGuestCheckout || !pgRuntimeEnabled || !publicOwnerOrigin)) {
   throw new Error('Smoobu guest OTP requires PostgreSQL and Smoobu guest checkout on a named HTTPS tunnel');
 }
-if (enableSmoobuGuestCheckout && (!enableSmoobuTestCheckout || !process.env.SMOOBU_STRIPE_TEST_ENV_FILE)) {
-  throw new Error('Smoobu guest checkout requires isolated staging and Stripe sandbox');
+if (enableSmoobuGuestCheckout && (!(enableSmoobuTestCheckout || enableSmoobuLiveCheckout) || !smoobuStripeEnvFile)) {
+  throw new Error('Smoobu guest checkout requires an enabled payment mode and its private Stripe configuration');
 }
 if (enableSmoobuTestCheckout && (!publicOwnerOrigin || !process.env.SMOOBU_READ_ONLY_ENV_FILE
     || process.env.SMOOBU_TEST_ISOLATED !== 'true')) {
@@ -212,20 +220,20 @@ if (localTunnelPreview && process.env.SMOOBU_READ_ONLY_ENV_FILE) {
       reconcile();
     }
   }
-  if (enableSmoobuTestCheckout) {
+  if (enableSmoobuTestCheckout || enableSmoobuLiveCheckout) {
     const checkoutDirectory = providerStateDirectory;
-    smoobuTestAccessKey = loadOrCreateSecret(checkoutDirectory, 'smoobu-checkout-access-key');
+    if (enableSmoobuTestCheckout) smoobuTestAccessKey = loadOrCreateSecret(checkoutDirectory, 'smoobu-checkout-access-key');
     let payments;
-    if (process.env.SMOOBU_STRIPE_TEST_ENV_FILE) {
-      const settings = parseEnv(readFileSync(process.env.SMOOBU_STRIPE_TEST_ENV_FILE, 'utf8'));
+    if (smoobuStripeEnvFile) {
+      const settings = parseEnv(readFileSync(smoobuStripeEnvFile, 'utf8'));
       const secretKey = settings.STRIPE_SECRET_KEY;
-      if (!/^(sk|rk)_test_[A-Za-z0-9]+$/.test(secretKey ?? '') || settings.STRIPE_ACCOUNT_MODE !== 'test'
-          || settings.STRIPE_TEST_ACCOUNT_CONFIRMED !== 'true') throw new Error('Stripe test credentials are required');
+      if (!enableSmoobuLiveCheckout && (!/^(sk|rk)_test_[A-Za-z0-9]+$/.test(secretKey ?? '') || settings.STRIPE_ACCOUNT_MODE !== 'test'
+          || settings.STRIPE_TEST_ACCOUNT_CONFIRMED !== 'true')) throw new Error('Stripe test credentials are required');
       const webhookPath = process.env.SMOOBU_STRIPE_WEBHOOK_SECRET_FILE ?? resolve(checkoutDirectory, 'smoobu-stripe-whsec');
-      const webhookSecret = readFileSync(webhookPath, 'utf8').trim();
+      const webhookSecret = enableSmoobuLiveCheckout ? settings.STRIPE_WEBHOOK_SECRET : readFileSync(webhookPath, 'utf8').trim();
       const stripe = new Stripe(secretKey, { apiVersion: STRIPE_API_VERSION });
       payments = {
-        adapter: createStripeTestAdapter({ stripe, secretKey, webhookSecret,
+        adapter: createStripeAdapter({ stripe, secretKey, webhookSecret, accountMode: enableSmoobuLiveCheckout ? 'live' : 'test',
           returnBaseUrl: publicOrigin, allowedPublicOrigins: [publicOrigin],
           checkoutLabelSuffix: enableSmoobuGuestCheckout ? '' : undefined }),
         expireSession: sessionId => stripe.checkout.sessions.expire(sessionId),
@@ -235,7 +243,7 @@ if (localTunnelPreview && process.env.SMOOBU_READ_ONLY_ENV_FILE) {
             type: 'checkout.session.completed', created: { gte: Math.floor(createdAt / 1000) - 1 }, limit: 100,
           });
           for await (const event of events) {
-            if (event.livemode === false && event.data?.object?.id === sessionId
+            if (event.livemode === enableSmoobuLiveCheckout && event.data?.object?.id === sessionId
                 && event.data.object.metadata?.attempt_id === attemptId) return true;
           }
           return false;
@@ -243,12 +251,12 @@ if (localTunnelPreview && process.env.SMOOBU_READ_ONLY_ENV_FILE) {
       };
       smoobuStripeEnabled = true;
     }
-    smoobuTestCheckout = createSmoobuTestCheckout({
-      key, secret, pricing: smoobuPricing, journal: resolve(checkoutDirectory, 'smoobu-staging-checkout.json'), stripe: payments,
+    if (enableSmoobuTestCheckout) smoobuTestCheckout = createSmoobuTestCheckout({
+      key, secret, pricing: smoobuPricing, accountMode: enableSmoobuLiveCheckout ? 'live' : 'test', journal: resolve(checkoutDirectory, 'smoobu-staging-checkout.json'), stripe: payments,
     });
     if (enableSmoobuGuestCheckout) {
       smoobuGuestCheckout = createSmoobuGuestCheckout({
-        key, secret, pricing: smoobuPricing, directory: resolve(checkoutDirectory, 'smoobu-guest-checkouts'),
+        key, secret, pricing: smoobuPricing, accountMode: enableSmoobuLiveCheckout ? 'live' : 'test', directory: resolve(checkoutDirectory, enableSmoobuLiveCheckout ? 'smoobu-guest-checkouts-live' : 'smoobu-guest-checkouts'),
         stripe: payments, readDepositMinor: readGuestDepositMinor,
         prepareStayLink: airbnbStays?.publishDirect,
       });
@@ -444,11 +452,12 @@ const server = createBookingServer({
   postgresBeds24SyncWorker,
   beds24Client,
   smoobuPricing,
-  smoobuTestCheckout,
+  smoobuTestCheckout: enableSmoobuLiveCheckout ? null : smoobuTestCheckout,
   smoobuGuestCheckout,
   guestDepositSettings,
   smoobuTestAccessKey,
   smoobuStripeEnabled,
+  smoobuStripeLive: enableSmoobuLiveCheckout,
   smoobuCancellationWebhookToken: smoobuGuestAccess ? loadOrCreateSecret(providerStateDirectory, 'smoobu-cancellation-webhook-token') : null,
   airbnbStays,
   airbnbWebhookToken,

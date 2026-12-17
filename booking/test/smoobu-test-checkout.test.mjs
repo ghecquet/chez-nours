@@ -444,3 +444,32 @@ test('Smoobu staging checkout requires a key, recovers one booking after a lost 
   assert.ok(stayLinks.has(depositConfirmation.bookingId));
   assert.equal(confirmationSends, 0);
 });
+
+test('production Stripe webhook uses its own route and verifies the raw signed body', async t => {
+  let origin;
+  let deliveries = 0;
+  const server = createBookingServer({
+    bookingDemoService: { maxGuests: 4 }, demoMailKey: 'fixture',
+    expectedOrigin: () => origin, smoobuStripeEnabled: true, smoobuStripeLive: true,
+    smoobuGuestCheckout: {
+      async ingestStripeWebhook(rawBody, signature) {
+        assert.equal(rawBody.toString(), '{"fixture":true}');
+        if (signature !== 'fixture-signature') throw new StripeTestAdapterError('STRIPE_WEBHOOK_SIGNATURE_INVALID', 400);
+        deliveries += 1;
+        return { ignored: true };
+      },
+    },
+    publicDirectory: fileURLToPath(new URL('../public/', import.meta.url)),
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  origin = 'http://127.0.0.1:' + server.address().port;
+  const post = (path, signature) => fetch(origin + path, {
+    method: 'POST', headers: { 'stripe-signature': signature, 'content-type': 'application/json' },
+    body: '{"fixture":true}',
+  });
+  assert.equal((await post('/api/v1/webhooks/stripe', 'invalid')).status, 400);
+  assert.equal((await post('/api/v1/webhooks/stripe', 'fixture-signature')).status, 200);
+  assert.equal((await post('/api/v1/webhooks/stripe-smoobu-test', 'fixture-signature')).status, 403);
+  assert.equal(deliveries, 1);
+});

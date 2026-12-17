@@ -44,8 +44,8 @@ function loopbackBaseUrl(value, allowedPublicOrigins = []) {
   return url.origin;
 }
 
-function canonicalQuote(quote) {
-  if (!quote || quote.environment !== 'SYNTHETIC_REVIEW_FIXTURE'
+function canonicalQuote(quote, environment = 'SYNTHETIC_REVIEW_FIXTURE') {
+  if (!quote || quote.environment !== environment
     || typeof quote.quoteId !== 'string' || !UUID.test(quote.quoteId)
     || typeof quote.flowId !== 'string' || !UUID.test(quote.flowId)
     || quote.currency !== 'EUR' || !Number.isSafeInteger(quote.totalMinor) || quote.totalMinor < 1
@@ -82,8 +82,8 @@ function canonicalQuote(quote) {
   };
 }
 
-function assertActiveHold(hold, quote, nowMs) {
-  if (!hold || hold.environment !== 'SYNTHETIC_REVIEW_FIXTURE'
+function assertActiveHold(hold, quote, nowMs, environment) {
+  if (!hold || hold.environment !== environment
     || typeof hold.holdId !== 'string' || !UUID.test(hold.holdId)
     || hold.flowId !== quote.flowId || hold.quote?.quoteId !== quote.quoteId
     || hold.status !== 'ACTIVE' || hold.paymentStatus !== 'PENDING') {
@@ -93,11 +93,11 @@ function assertActiveHold(hold, quote, nowMs) {
   if (!Number.isFinite(expiresAtMs) || expiresAtMs <= nowMs) fail('STRIPE_HOLD_EXPIRED', 409);
 }
 
-function snapshotMetadata(quote, holdId, attemptId) {
-  const frozenQuote = canonicalQuote(quote);
+function snapshotMetadata(quote, holdId, attemptId, environment) {
+  const frozenQuote = canonicalQuote(quote, environment);
   const quoteHash = sha256(JSON.stringify(frozenQuote));
   return {
-    environment: 'm1-test',
+    environment: environment === 'SMOOBU_LIVE' ? 'chez-nours-live' : 'm1-test',
     attempt_id: attemptId,
     hold_id: holdId,
     quote_id: frozenQuote.quoteId,
@@ -107,11 +107,18 @@ function snapshotMetadata(quote, holdId, attemptId) {
   };
 }
 
-export function createStripeTestAdapter({ stripe, secretKey, webhookSecret, returnBaseUrl, allowedPublicOrigins = [], now = () => Date.now(),
-  checkoutLabelSuffix = ' · M1 TEST' }) {
+export function createStripeTestAdapter(options) {
+  return createStripeAdapter({ ...options, accountMode: 'test' });
+}
+
+export function createStripeAdapter({ stripe, secretKey, webhookSecret, returnBaseUrl, allowedPublicOrigins = [], now = () => Date.now(),
+  accountMode = 'test', checkoutLabelSuffix = accountMode === 'live' ? '' : ' · M1 TEST' }) {
+  if (!['test', 'live'].includes(accountMode)) fail('STRIPE_ACCOUNT_MODE_INVALID', 500);
+  const live = accountMode === 'live';
+  const environment = live ? 'SMOOBU_LIVE' : 'SYNTHETIC_REVIEW_FIXTURE';
   if (!stripe?.checkout?.sessions?.create || !stripe?.checkout?.sessions?.retrieve || !stripe?.checkout?.sessions?.list
     || !stripe?.webhooks?.constructEvent) throw new TypeError('Stripe SDK client is required');
-  if (typeof secretKey !== 'string' || !/^(sk|rk)_test_[A-Za-z0-9]+$/.test(secretKey)) {
+  if (typeof secretKey !== 'string' || !new RegExp('^(sk|rk)_' + accountMode + '_[A-Za-z0-9]+$').test(secretKey)) {
     fail('STRIPE_TEST_SECRET_REQUIRED', 500);
   }
   if (stripe._authenticator?._apiKey !== secretKey) fail('STRIPE_CLIENT_KEY_MISMATCH', 500);
@@ -120,17 +127,18 @@ export function createStripeTestAdapter({ stripe, secretKey, webhookSecret, retu
     fail('STRIPE_TEST_WEBHOOK_SECRET_REQUIRED', 500);
   }
   const baseUrl = loopbackBaseUrl(returnBaseUrl, allowedPublicOrigins);
+  if (live && baseUrl !== 'https://chez-nours.com') fail('STRIPE_LIVE_ORIGIN_INVALID', 500);
 
   return Object.freeze({
     async createCheckoutSession({ hold, quote, attemptId, idempotencyKey, checkoutExpiresAt, customerEmail = undefined, idempotentReplay = false }) {
       const nowMs = now();
-      const frozenQuote = canonicalQuote(quote);
-      assertActiveHold(hold, quote, nowMs);
+      const frozenQuote = canonicalQuote(quote, environment);
+      assertActiveHold(hold, quote, nowMs, environment);
       if (typeof attemptId !== 'string' || !UUID.test(attemptId)
-        || typeof idempotencyKey !== 'string' || !/^cn_m1_[A-Za-z0-9_-]{16,180}$/.test(idempotencyKey)) {
+        || typeof idempotencyKey !== 'string' || !new RegExp('^cn_' + (live ? 'live' : 'm1') + '_[A-Za-z0-9_-]{16,180}$').test(idempotencyKey)) {
         fail('STRIPE_ATTEMPT_ID_INVALID', 400);
       }
-      const metadata = snapshotMetadata(quote, hold.holdId, attemptId);
+      const metadata = snapshotMetadata(quote, hold.holdId, attemptId, environment);
       const expiresAt = Date.parse(checkoutExpiresAt);
       const holdExpiresAt = Date.parse(hold.expiresAt);
       const expiryIsTooSoon = idempotentReplay === true ? expiresAt <= nowMs : expiresAt < nowMs + 30 * 60 * 1000;
@@ -165,7 +173,7 @@ export function createStripeTestAdapter({ stripe, secretKey, webhookSecret, retu
         locale: 'auto',
       };
       const session = await stripe.checkout.sessions.create(params, { idempotencyKey });
-      if (!session || session.livemode !== false || typeof session.id !== 'string'
+      if (!session || session.livemode !== live || typeof session.id !== 'string'
         || typeof session.url !== 'string' || !session.url.startsWith('https://checkout.stripe.com/')) {
         fail('STRIPE_TEST_SESSION_INVALID', 502);
       }
@@ -176,12 +184,12 @@ export function createStripeTestAdapter({ stripe, secretKey, webhookSecret, retu
         expiresAt: new Date(Number(session.expires_at) * 1000).toISOString(),
         attemptId,
         holdId: hold.holdId,
-        environment: 'M1_STRIPE_TEST',
+        environment: live ? 'STRIPE_LIVE' : 'M1_STRIPE_TEST',
       });
     },
 
     async retrieveCheckoutSession(sessionId) {
-      if (typeof sessionId !== 'string' || !/^cs_test_[A-Za-z0-9]+$/.test(sessionId)) {
+      if (typeof sessionId !== 'string' || !new RegExp('^cs_' + accountMode + '_[A-Za-z0-9]+$').test(sessionId)) {
         fail('STRIPE_SESSION_ID_INVALID', 400);
       }
       return stripe.checkout.sessions.retrieve(sessionId, { expand: ['payment_intent'] });
@@ -230,7 +238,7 @@ export function createStripeTestAdapter({ stripe, secretKey, webhookSecret, retu
         || typeof event.type !== 'string' || typeof event.livemode !== 'boolean') {
         fail('STRIPE_WEBHOOK_EVENT_INVALID', 400);
       }
-      if (event.livemode) fail('STRIPE_LIVE_EVENT_REJECTED', 400);
+      if (event.livemode !== live) fail(live ? 'STRIPE_TEST_EVENT_REJECTED' : 'STRIPE_LIVE_EVENT_REJECTED', 400);
       if (DELAYED_PAYMENT_EVENTS.has(event.type)) {
         return Object.freeze({ event, supported: false, reason: 'UNSUPPORTED_PAYMENT_METHOD' });
       }
@@ -241,10 +249,10 @@ export function createStripeTestAdapter({ stripe, secretKey, webhookSecret, retu
     },
 
     validateRetrievedSession({ session, hold, quote, attemptId, checkoutExpiresAt }) {
-      const frozenQuote = canonicalQuote(quote);
-      const metadata = snapshotMetadata(quote, hold?.holdId, attemptId);
+      const frozenQuote = canonicalQuote(quote, environment);
+      const metadata = snapshotMetadata(quote, hold?.holdId, attemptId, environment);
       const mismatches = [];
-      if (!session || session.livemode !== false) mismatches.push('LIVE_MODE');
+      if (!session || session.livemode !== live) mismatches.push('LIVE_MODE');
       if (session?.mode !== 'payment') mismatches.push('SESSION_MODE');
       if (session?.client_reference_id !== hold?.holdId) mismatches.push('HOLD_REFERENCE');
       if (session?.currency !== 'eur') mismatches.push('CURRENCY');
@@ -254,6 +262,13 @@ export function createStripeTestAdapter({ stripe, secretKey, webhookSecret, retu
         || session.payment_method_types[0] !== 'card') mismatches.push('PAYMENT_METHOD');
       for (const [key, value] of Object.entries(metadata)) {
         if (session?.metadata?.[key] !== value) mismatches.push(`METADATA_${key.toUpperCase()}`);
+      }
+      if (live && session?.payment_status === 'paid') {
+        const intent = session.payment_intent;
+        if (!intent || typeof intent !== 'object' || intent.livemode !== true
+            || intent.status !== 'succeeded' || intent.currency !== 'eur'
+            || intent.amount_received !== frozenQuote.totalMinor
+            || intent.metadata?.attempt_id !== attemptId) mismatches.push('PAYMENT_INTENT');
       }
       if (mismatches.length) return Object.freeze({ classification: 'MANUAL_REVIEW', reasonCodes: mismatches });
       if (hold.status !== 'ACTIVE') {

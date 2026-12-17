@@ -500,6 +500,7 @@ test('real browser calendar selection reveals an illustrative quote in all local
   const enabledDates = page.locator('[data-calendar-days] .calendar-open:not([disabled])');
   const month = new Date().toISOString().slice(0, 7);
   assert.equal(await calendarDates.count(), new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate());
+  await enabledDates.first().waitFor();
   const openValues = await enabledDates.evaluateAll((buttons) => buttons.map((button) => button.dataset.calendarDate));
   const pair = openValues.slice(0, -1).map((value, index) => [value, openValues[index + 1]]).find(([from, to]) => (Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) === 86_400_000);
   assert.ok(pair, 'calendar should expose two adjacent open dates');
@@ -655,6 +656,7 @@ test('browser checkout persists an atomic hold and keeps browser return separate
   await page.goto(`${f.origin}/?local-demo=1`);
   await page.locator('[data-availability-entry]').click();
   const checkoutDates = page.locator('[data-calendar-days] .calendar-open:not([disabled])');
+  await checkoutDates.first().waitFor();
   const checkoutValues = await checkoutDates.evaluateAll((buttons) => buttons.map((button) => button.dataset.calendarDate));
   const checkoutPair = checkoutValues.slice(0, -1).map((value, index) => [value, checkoutValues[index + 1]]).find(([from, to]) => (Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) === 86_400_000);
   assert.ok(checkoutPair, 'calendar should expose two adjacent open dates');
