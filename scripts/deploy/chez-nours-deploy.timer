@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a validated Chez Nours release every three minutes
+
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=180s
+RandomizedDelaySec=10s
+
+[Install]
+WantedBy=timers.target

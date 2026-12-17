@@ -1,0 +1,45 @@
+name: Validate application release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: booking/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: booking
+      - run: npx playwright install --with-deps chromium
+        working-directory: booking
+      - run: npm test
+        working-directory: booking
+      - run: node --test scripts/deploy/*.test.mjs
+      - run: bash scripts/build-public-site.sh "$RUNNER_TEMP/public-site"
+      - name: Smoke test the release without provider credentials
+        shell: bash
+        run: |
+          state=$(mktemp -d)
+          AUTH_PORT=4499 AUTH_STATE_DIRECTORY="$state" node booking/server/main.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node scripts/deploy/smoke.mjs http://127.0.0.1:4499
+
+# The VM polls only successful main-branch push/manual runs of this workflow.
+# Pull requests never execute on the VM and cannot trigger deployment.

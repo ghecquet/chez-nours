@@ -1,0 +1,10 @@
+[Unit]
+Description=Promote the latest validated Chez Nours release
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/chez-nours/node/bin/node /usr/local/lib/chez-nours-deploy/controller.mjs
+TimeoutStartSec=15min
+UMask=0077

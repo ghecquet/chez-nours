@@ -1,0 +1,35 @@
+name: Verify application deployment
+
+on:
+  workflow_run:
+    workflows: [Validate application release]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: application-deployment-verification
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: >-
+      vars.APPLICATION_DEPLOYMENT_ENABLED == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - name: Wait for staging and production promotion
+        env:
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/deploy/wait.mjs "$RELEASE_SHA"
