@@ -23,6 +23,6 @@ The landing page and the full-site preview share the daylight photos in `booking
 
 The photos use sRGB WebP at 480, 800 and 1120 pixels wide. The full-width preview cover also has a 1600-pixel version. The gallery preserves the source aspect ratios and loads its images lazily. The cover has high fetch priority.
 
-The existing silent 25-second tour uses the intervals 0:33–0:47, 2:49–2:55 and 3:14–3:19 of `WhatsApp Video 2026-12-13 at 19.31.22.mp4`. Its poster uses the frame at 0:36.
+The full silent tour, `duplex-tour-20261217.mp4`, uses the complete owner-supplied `video-logement.mp4` (197.37 seconds). It is encoded as H.264, CRF 26, yuv420p at 576 × 1024, with the audio track removed. MP4 fast-start metadata allows progressive playback before the download completes; the booking server supports byte-range requests for seeking. The poster uses the frame at 0:05. Both pages use versioned media URLs to avoid replaying the previous cached excerpt. The player keeps `preload="none"` so the full tour does not compete with photos during page load.
 
 The landing page uses French. The full-site preview has French, English and Spanish captions, text alternatives and a text description of the silent tour.
