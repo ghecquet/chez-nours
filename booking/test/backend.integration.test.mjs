@@ -936,3 +936,19 @@ test('redaction sentinel confines synthetic credentials to explicit delivery cha
     console.error = originalError;
   }
 });
+
+test('TV guide keeps its published address and relative assets after the production cutover', async t => {
+  const f = await backendFixture(t);
+  const guide = await f.request('/tv-guide/');
+  assert.equal(guide.response.status, 200);
+  assert.match(guide.text, /Chez Nours · Guide du séjour/);
+  assert.doesNotMatch(guide.text, /__CN_LOCAL_DEMO__/);
+  const stylesheet = await f.request('/tv-guide/guide.css');
+  assert.equal(stylesheet.response.status, 200);
+  assert.match(stylesheet.response.headers.get('content-type'), /text\/css/);
+  const config = await f.request('/tv-guide/guide-config.js');
+  assert.equal(config.response.status, 200);
+  const image = await f.request('/tv-guide/chez-nours.jpeg');
+  assert.equal(image.response.status, 200);
+  assert.match(image.response.headers.get('content-type'), /image\/jpeg/);
+});

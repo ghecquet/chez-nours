@@ -428,7 +428,14 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
   try { pathname = decodeURIComponent(url.pathname); }
   catch { throw new AuthError('NOT_FOUND', 404); }
   if (pathname.includes('\0')) throw new AuthError('NOT_FOUND', 404);
-  const root = resolve(publicDirectory);
+  if (pathname === '/tv-guide') {
+    response.writeHead(308, { ...securityHeaders(), Location: '/tv-guide/' });
+    response.end();
+    return;
+  }
+  const tvGuidePage = pathname.startsWith('/tv-guide/');
+  const root = tvGuidePage ? resolve(import.meta.dirname, '../../tv-guide') : resolve(publicDirectory);
+  if (tvGuidePage) pathname = pathname.slice('/tv-guide'.length);
   const stayLinkPage = ['/airbnb/', '/mon-sejour/'].includes(pathname);
   const requested = pathname === '/' || stayLinkPage ? '/index.html' : pathname;
   const candidate = resolve(root, `.${requested}`);
@@ -466,7 +473,7 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
       return;
     }
   }
-  if (filePath === resolve(root, 'index.html')) {
+  if (!tvGuidePage && filePath === resolve(root, 'index.html')) {
     const localDemoRequested = !stayLinkPage && demoEnabled && !smoobuGuestEnabled && (mergedStagingDemo || url.searchParams.get('local-demo') === '1'
       || (stripeTestEnabled && ['/payment/return', '/payment/cancel'].includes(url.pathname)));
     const pricingSource = smoobuPricing && !ownerHost ? ' data-pricing-source="smoobu"' : '';
