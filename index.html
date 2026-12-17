@@ -3,58 +3,171 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f0e7" />
+    <meta name="theme-color" content="#f7f5f1" />
     <meta
       name="description"
-      content="Chez Nours, un duplex cosy à Cauterets. Notre site arrive bientôt."
+      content="Chez Nours, un duplex cosy à Cauterets. Découvrez le duplex en photos et en vidéo."
     />
     <meta name="robots" content="index, follow" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Chez Nours — Cauterets" />
     <meta
       property="og:description"
-      content="Un duplex cosy au cœur des Pyrénées. Notre site arrive bientôt."
+      content="Un duplex cosy au cœur des Pyrénées. Découvrez le duplex en photos et en vidéo."
     />
     <meta property="og:url" content="https://chez-nours.com/" />
-    <title>Chez Nours — Bientôt à Cauterets</title>
+    <title>Chez Nours — Duplex à Cauterets</title>
     <link rel="canonical" href="https://chez-nours.com/" />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="booking/public/property-media.css" />
   </head>
   <body>
     <main class="page-shell">
       <section class="hero" aria-labelledby="site-title">
-        <img
-          class="brand-artwork"
-          src="assets/chez-nours-brand.jpeg"
-          srcset="
-            assets/chez-nours-brand-320.jpeg 320w,
-            assets/chez-nours-brand-640.jpeg 640w,
-            assets/chez-nours-brand.jpeg 896w
-          "
-          sizes="(max-width: 760px) 58vw, (max-width: 1100px) 36vw, 428px"
-          alt="Chez Nours — Duplex cosy à Cauterets"
-          width="896"
-          height="1200"
-          decoding="async"
-          fetchpriority="high"
-        />
-
-        <h1 id="site-title" class="visually-hidden">Chez Nours</h1>
-
+        <div class="landing-photo">
+          <img src="booking/public/assets/property/daylight/salon-1120.webp"
+               srcset="booking/public/assets/property/daylight/salon-480.webp 480w, booking/public/assets/property/daylight/salon-800.webp 800w, booking/public/assets/property/daylight/salon-1120.webp 1120w"
+               sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1232px) 57vw, 692px"
+               alt="Le salon avec son canapé, ses fauteuils et ses tables basses en bois." width="1120" height="840" fetchpriority="high" />
+        </div>
         <div class="announcement">
-          <p class="eyebrow">Une parenthèse au cœur des Pyrénées</p>
-          <h2>Notre site se prépare doucement.</h2>
+          <img class="brand-artwork" src="assets/chez-nours-brand-320.jpeg" alt="" width="96" height="129" />
+          <p class="eyebrow">Cauterets, Hautes-Pyrénées</p>
+          <h1 id="site-title">Chez Nours</h1>
           <p class="intro">
-            Une adresse chaleureuse pour se retrouver, respirer l’air de la montagne
-            et profiter de Cauterets en toute saison.
+            Un duplex chaleureux pour se retrouver et profiter de Cauterets en toute saison.
           </p>
-          <p class="soon" aria-label="Site bientôt disponible">
-            <span aria-hidden="true"></span>Bientôt en ligne
+          <p class="soon">
+            <span aria-hidden="true"></span>Réservation en ligne à venir
           </p>
         </div>
       </section>
+      <section class="property-gallery" aria-labelledby="gallery-title">
+        <h2 id="gallery-title">Le duplex en photos</h2>
+        <div class="property-photos">
+          <figure>
+            <img src="booking/public/assets/property/daylight/salon-canape-1120.webp"
+                 srcset="booking/public/assets/property/daylight/salon-canape-480.webp 480w, booking/public/assets/property/daylight/salon-canape-800.webp 800w, booking/public/assets/property/daylight/salon-canape-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Canapé et tables basses près des fenêtres du salon." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>Le coin canapé</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/salon-decoration-1120.webp"
+                 srcset="booking/public/assets/property/daylight/salon-decoration-480.webp 480w, booking/public/assets/property/daylight/salon-decoration-800.webp 800w, booking/public/assets/property/daylight/salon-decoration-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Coussins sur le canapé sous deux illustrations encadrées." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>Les détails du salon</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/cuisine-1120.webp"
+                 srcset="booking/public/assets/property/daylight/cuisine-480.webp 480w, booking/public/assets/property/daylight/cuisine-800.webp 800w, booking/public/assets/property/daylight/cuisine-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Cuisine ouverte et table dressée à côté de l’escalier blanc." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>La cuisine</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/cuisine-repas-1120.webp"
+                 srcset="booking/public/assets/property/daylight/cuisine-repas-480.webp 480w, booking/public/assets/property/daylight/cuisine-repas-800.webp 800w, booking/public/assets/property/daylight/cuisine-repas-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Table à manger entre le plan de travail et l’escalier." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>Le coin repas</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/chambre-1120.webp"
+                 srcset="booking/public/assets/property/daylight/chambre-480.webp 480w, booking/public/assets/property/daylight/chambre-800.webp 800w, booking/public/assets/property/daylight/chambre-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Lit double et cheminée au manteau terracotta." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>La chambre principale</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/chambre-fenetres-1120.webp"
+                 srcset="booking/public/assets/property/daylight/chambre-fenetres-480.webp 480w, booking/public/assets/property/daylight/chambre-fenetres-800.webp 800w, booking/public/assets/property/daylight/chambre-fenetres-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Deux fauteuils près des fenêtres, au pied du lit." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>La chambre côté fenêtres</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/chambre-lit-1120.webp"
+                 srcset="booking/public/assets/property/daylight/chambre-lit-480.webp 480w, booking/public/assets/property/daylight/chambre-lit-800.webp 800w, booking/public/assets/property/daylight/chambre-lit-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Lit double avec des serviettes pliées et deux liseuses." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>Le lit double</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/chambre-cheminee-1120.webp"
+                 srcset="booking/public/assets/property/daylight/chambre-cheminee-480.webp 480w, booking/public/assets/property/daylight/chambre-cheminee-800.webp 800w, booking/public/assets/property/daylight/chambre-cheminee-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Cheminée sous un miroir rond, à côté d’un fauteuil." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>La cheminée de la chambre</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/enfants-lits-1120.webp"
+                 srcset="booking/public/assets/property/daylight/enfants-lits-480.webp 480w, booking/public/assets/property/daylight/enfants-lits-800.webp 800w, booking/public/assets/property/daylight/enfants-lits-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Deux lits superposés dans une structure en bois et rouge." width="1120" height="1493" loading="lazy" decoding="async" />
+            <figcaption>La chambre des enfants</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/enfants-lit-haut-1120.webp"
+                 srcset="booking/public/assets/property/daylight/enfants-lit-haut-480.webp 480w, booking/public/assets/property/daylight/enfants-lit-haut-800.webp 800w, booking/public/assets/property/daylight/enfants-lit-haut-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Lit du haut sous les poutres du plafond." width="1120" height="1493" loading="lazy" decoding="async" />
+            <figcaption>Le couchage du haut</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/salle-de-bains-1120.webp"
+                 srcset="booking/public/assets/property/daylight/salle-de-bains-480.webp 480w, booking/public/assets/property/daylight/salle-de-bains-800.webp 800w, booking/public/assets/property/daylight/salle-de-bains-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Lavabo sur un meuble en bois sous un miroir rond lumineux." width="1120" height="1493" loading="lazy" decoding="async" />
+            <figcaption>La salle de bains</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/facade-1120.webp"
+                 srcset="booking/public/assets/property/daylight/facade-480.webp 480w, booking/public/assets/property/daylight/facade-800.webp 800w, booking/public/assets/property/daylight/facade-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc(50vw - 1.75rem), 548px"
+                 alt="Façade aux volets bleus et balcons en fer forgé, vue depuis la rue." width="1120" height="1493" loading="lazy" decoding="async" />
+            <figcaption>La façade</figcaption>
+          </figure>
+        </div>
+        <div class="property-photos property-photos-details">
+          <figure>
+            <img src="booking/public/assets/property/daylight/divers-echecs-1120.webp"
+                 srcset="booking/public/assets/property/daylight/divers-echecs-480.webp 480w, booking/public/assets/property/daylight/divers-echecs-800.webp 800w, booking/public/assets/property/daylight/divers-echecs-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc((100vw - 4.5rem) / 3), 358px"
+                 alt="Échiquier sur une table basse du salon." width="1120" height="1493" loading="lazy" decoding="async" />
+            <figcaption>Le jeu d’échecs</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/divers-cafe-1120.webp"
+                 srcset="booking/public/assets/property/daylight/divers-cafe-480.webp 480w, booking/public/assets/property/daylight/divers-cafe-800.webp 800w, booking/public/assets/property/daylight/divers-cafe-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc((100vw - 4.5rem) / 3), 358px"
+                 alt="Machine à café et bouilloire devant la crédence à motifs." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>Le coin café</figcaption>
+          </figure>
+          <figure>
+            <img src="booking/public/assets/property/daylight/divers-bibliotheque-1120.webp"
+                 srcset="booking/public/assets/property/daylight/divers-bibliotheque-480.webp 480w, booking/public/assets/property/daylight/divers-bibliotheque-800.webp 800w, booking/public/assets/property/daylight/divers-bibliotheque-1120.webp 1120w"
+                 sizes="(max-width: 560px) calc(100vw - 2rem), (max-width: 1152px) calc((100vw - 4.5rem) / 3), 358px"
+                 alt="Livres rangés sur une étagère en bois." width="1120" height="840" loading="lazy" decoding="async" />
+            <figcaption>La bibliothèque</figcaption>
+          </figure>
+        </div>
+        <section class="property-tour" aria-labelledby="tour-title">
+          <div class="property-tour-copy">
+            <h3 id="tour-title">Une visite en vidéo</h3>
+            <p id="tour-description">Depuis le salon, la caméra se tourne vers la table, la cuisine et l’escalier blanc, puis montre la douche vitrée et le lavabo de la salle de bains.</p>
+            <a href="booking/public/assets/property/duplex-tour.mp4">Ouvrir la vidéo (MP4)</a>
+          </div>
+          <video controls playsinline preload="none" width="432" height="768"
+                 poster="booking/public/assets/property/duplex-tour-poster.webp"
+                 aria-labelledby="tour-title" aria-describedby="tour-description">
+            <source src="booking/public/assets/property/duplex-tour.mp4" type="video/mp4" />
+          </video>
+        </section>
+      </section>
     </main>
-    <footer>Chez Nours · Cauterets, Hautes-Pyrénées</footer>
+    <footer>Chez Nours · Cauterets, Hautes-Pyrénées · <a href="conditions-generales-de-vente/2026-12-16.html">Conditions générales de vente</a></footer>
   </body>
 </html>

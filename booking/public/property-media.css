@@ -1,0 +1,46 @@
+.property-gallery {
+  width: min(1120px, calc(100% - 2rem));
+  margin-inline: auto;
+  padding-block: clamp(3rem, 8vw, 7rem);
+}
+
+.property-gallery h2 { margin: 0 0 clamp(1.25rem, 3vw, 2.5rem); }
+
+.property-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.85rem, 2vw, 1.5rem);
+}
+
+.property-photos-details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.property-photos figure { margin: 0; }
+.property-photos img { display: block; width: 100%; height: auto; background: var(--off-white); }
+.property-photos figcaption { margin-top: .55rem; color: var(--muted); font-size: .92rem; }
+
+.property-tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
+  align-items: center;
+  gap: clamp(1.25rem, 5vw, 4rem);
+  margin: clamp(2.5rem, 7vw, 6rem) 0 0;
+  padding: clamp(1.25rem, 5vw, 4rem);
+  background: var(--off-white);
+}
+
+.property-tour h3 {
+  margin: 0;
+  font: 400 clamp(2rem, 4vw, 3.25rem)/1 var(--display);
+}
+
+.property-tour p { max-width: 42ch; color: var(--muted); }
+.property-tour a { color: var(--brown); text-underline-offset: .2em; }
+.property-tour video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: var(--ink); }
+
+@media (max-width: 560px) {
+  .property-photos, .property-tour { grid-template-columns: minmax(0, 1fr); }
+  .property-tour video { max-width: 270px; margin-inline: auto; }
+}

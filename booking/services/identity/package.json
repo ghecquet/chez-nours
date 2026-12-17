@@ -1,0 +1,17 @@
+{
+  "name": "chez-nours-identity",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.mjs",
+    "demo": "node scripts/demo.mjs",
+    "mail": "node scripts/read-mail.mjs",
+    "owner-code": "node scripts/read-owner-code.mjs",
+    "precheck:self-hosted": "node scripts/partial-check-banner.mjs",
+    "check:self-hosted": "npm run check",
+    "check": "node --check src/main.mjs && node --check src/server.mjs && node --check src/service.mjs && node --test"
+  },
+  "engines": {
+    "node": ">=22.14"
+  }
+}

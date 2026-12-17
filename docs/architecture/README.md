@@ -1,7 +1,7 @@
 # Chez Nours architecture decision set
 
 Date: 2026-10-29
-Authority: `requirements.md`, `prd.md`, `milestones/m0-feasibility/plan.md`
+Authority: [Requirements](../../requirements.md), [product brief](../../prd.md), [feasibility plan](../archive/releases/m0-feasibility/plan.md)
 Stage: M0 closure; no production implementation authorized
 
 This directory records the architecture that can be decided from the M0 evidence and makes unresolved provider choices explicit. An ADR marked **Accepted boundary / provider open** is binding for application design but does not approve a vendor, subscription, production account, or deployment.

@@ -1,0 +1,33 @@
+{
+  "name": "chez-nours-booking",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env.local server/main.mjs",
+    "start:tunnel-test": "exec bash scripts/start-tunnel-test.sh",
+    "start:staging-e2e": "exec bash scripts/start-tunnel-test.sh smoobu-e2e",
+    "demo:owner-password": "node scripts/read-owner-password.mjs",
+    "demo:owner-totp": "node scripts/owner-totp-code.mjs",
+    "db:backup": "node scripts/local-database-recovery.mjs backup",
+    "db:verify": "node scripts/local-database-recovery.mjs verify",
+    "db:restore": "node scripts/local-database-recovery.mjs restore",
+    "stripe:test:listen": "node scripts/stripe-test-listen.mjs",
+    "stripe:test:reconcile": "node --env-file-if-exists=.env.local scripts/stripe-test-reconcile.mjs",
+    "test": "node --test services/identity/test/*.test.mjs services/beds24/test/*.test.mjs test/*.test.mjs",
+    "test:browser": "node --test test/browser.e2e.test.mjs",
+    "test:browser:chrome": "USE_SYSTEM_CHROME=1 node --test test/browser.e2e.test.mjs",
+    "performance:chrome": "USE_SYSTEM_CHROME=1 node scripts/measure-performance.mjs",
+    "test:backend": "node --test test/backend*.test.mjs",
+    "check:backend": "node --check server/app.mjs && node --check server/main.mjs && npm run test:backend"
+  },
+  "engines": {
+    "node": ">=22.14"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0"
+  },
+  "dependencies": {
+    "pg": "^8.13.1",
+    "stripe": "23.1.0"
+  }
+}
