@@ -1,3 +1,4 @@
+import { resolveStripeWebhook } from '../../identity/src/stripe-test-adapter.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { link, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -437,7 +438,7 @@ export function createSmoobuTestCheckout({ key, secret, pricing, journal, fetchI
     },
 
     async ingestStripeWebhook(rawBody, signature) {
-      return this.ingestVerifiedStripeEvent(stripe.adapter.verifyWebhook(rawBody, signature));
+      return this.ingestVerifiedStripeEvent(await resolveStripeWebhook(stripe.adapter, rawBody, signature));
     },
 
     ingestVerifiedStripeEvent({ event, supported }) {

@@ -1,3 +1,4 @@
+import { resolveStripeWebhook } from '../../identity/src/stripe-test-adapter.mjs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createSmoobuTestCheckout, SMOOBU_REQUEST_ID, SmoobuTestCheckoutError } from './test-checkout.mjs';
@@ -63,8 +64,8 @@ export function createSmoobuGuestCheckout({ directory, readDepositMinor = () => 
         return preparePaidStay(flow, booking);
       });
     },
-    ingestStripeWebhook(rawBody, signature, priorCheckout) {
-      const verified = options.stripe.adapter.verifyWebhook(rawBody, signature);
+    async ingestStripeWebhook(rawBody, signature, priorCheckout) {
+      const verified = await resolveStripeWebhook(options.stripe.adapter, rawBody, signature);
       const id = verified.event.data?.object?.metadata?.attempt_id;
       if (!verified.supported || typeof id !== 'string' || !SMOOBU_REQUEST_ID.test(id)) return { ignored: true };
       return serialize(async () => {

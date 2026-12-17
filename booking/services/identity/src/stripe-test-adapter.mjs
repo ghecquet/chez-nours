@@ -14,6 +14,11 @@ export const STRIPE_TEST_EVENTS = Object.freeze([
   'charge.dispute.created',
 ]);
 
+const THIN_CHECKOUT_EVENTS = new Map([
+  ['v1.checkout.session.completed', 'checkout.session.completed'],
+  ['v1.checkout.session.expired', 'checkout.session.expired'],
+]);
+
 const DELAYED_PAYMENT_EVENTS = new Set([
   'checkout.session.async_payment_succeeded',
   'checkout.session.async_payment_failed',
@@ -31,6 +36,21 @@ export class StripeTestAdapterError extends Error {
 
 function fail(code, status) {
   throw new StripeTestAdapterError(code, status);
+}
+
+export async function resolveStripeWebhook(adapter, rawBody, signature) {
+  const verified = adapter.verifyWebhook(rawBody, signature);
+  if (!verified.supported || !verified.thin) return verified;
+  const related = verified.event.related_object;
+  if (related?.type !== 'checkout.session') fail('STRIPE_WEBHOOK_RELATED_OBJECT_INVALID', 400);
+  // Retrieve by validated session ID through the SDK. Never follow a notification's URL.
+  const session = await adapter.retrieveCheckoutSession(related.id);
+  if (!session || session.id !== related.id || session.livemode !== verified.event.livemode) {
+    fail('STRIPE_WEBHOOK_SESSION_MISMATCH', 502);
+  }
+  return Object.freeze({ ...verified, event: {
+    ...verified.event, type: THIN_CHECKOUT_EVENTS.get(verified.event.type), data: { object: session },
+  } });
 }
 
 function loopbackBaseUrl(value, allowedPublicOrigins = []) {
@@ -232,13 +252,21 @@ export function createStripeAdapter({ stripe, secretKey, webhookSecret, returnBa
         fail('STRIPE_WEBHOOK_INPUT_INVALID', 400);
       }
       let event;
-      try { event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret); }
+      try {
+        const thin = JSON.parse(rawBody.toString())?.object === 'v2.core.event';
+        event = thin
+          ? stripe.parseEventNotification(rawBody, signature, webhookSecret)
+          : stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+      }
       catch { fail('STRIPE_WEBHOOK_SIGNATURE_INVALID', 400); }
       if (!event || typeof event.id !== 'string' || !event.id.startsWith('evt_')
         || typeof event.type !== 'string' || typeof event.livemode !== 'boolean') {
         fail('STRIPE_WEBHOOK_EVENT_INVALID', 400);
       }
       if (event.livemode !== live) fail(live ? 'STRIPE_TEST_EVENT_REJECTED' : 'STRIPE_LIVE_EVENT_REJECTED', 400);
+      if (event.object === 'v2.core.event' && THIN_CHECKOUT_EVENTS.has(event.type)) {
+        return Object.freeze({ event, supported: true, reason: null, thin: true });
+      }
       if (DELAYED_PAYMENT_EVENTS.has(event.type)) {
         return Object.freeze({ event, supported: false, reason: 'UNSUPPORTED_PAYMENT_METHOD' });
       }

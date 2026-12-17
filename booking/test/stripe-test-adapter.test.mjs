@@ -6,6 +6,7 @@ import stripePackage from '../node_modules/stripe/package.json' with { type: 'js
 import {
   createStripeTestAdapter,
   createStripeAdapter,
+  resolveStripeWebhook,
   STRIPE_API_VERSION,
   STRIPE_SDK_VERSION,
   STRIPE_TEST_EVENTS,
@@ -324,4 +325,32 @@ test('live adapter verifies paid sessions and rejects test credentials, events a
   await assert.rejects(liveAdapter.createCheckoutSession({ ...input, quote }), { code: 'STRIPE_QUOTE_INVALID' });
   client.checkout.sessions.create = async () => ({ ...session, livemode: false });
   await assert.rejects(liveAdapter.createCheckoutSession(input), { code: 'STRIPE_TEST_SESSION_INVALID' });
+});
+
+test('thin Checkout notifications resolve the canonical session after signature and mode verification', async () => {
+  const reads = [];
+  let canonical = { id: 'cs_test_checkout001', livemode: false, metadata: { attempt_id: randomUUID() } };
+  const stripeAdapter = adapter({ retrieve: async id => { reads.push(id); return canonical; } });
+  const notification = { id: 'evt_thin_fixture', object: 'v2.core.event', livemode: false,
+    related_object: { id: canonical.id, type: 'checkout.session', url: 'https://untrusted.invalid/never-fetch' } };
+  for (const type of ['completed', 'expired']) {
+    const { payload, signature } = signedEvent({ ...notification, type: 'v1.checkout.session.' + type });
+    const result = await resolveStripeWebhook(stripeAdapter, payload, signature);
+    assert.equal(result.event.type, 'checkout.session.' + type);
+    assert.equal(result.event.data.object, canonical);
+  }
+  assert.deepEqual(reads, [canonical.id, canonical.id]);
+  const send = async (changes, signatureOverride) => {
+    const { payload, signature } = signedEvent({ ...notification, type: 'v1.checkout.session.completed', ...changes });
+    return resolveStripeWebhook(stripeAdapter, payload, signatureOverride ?? signature);
+  };
+  await assert.rejects(send({}, 'invalid'), { code: 'STRIPE_WEBHOOK_SIGNATURE_INVALID' });
+  await assert.rejects(send({ livemode: true }), { code: 'STRIPE_LIVE_EVENT_REJECTED' });
+  await assert.rejects(send({ related_object: { type: 'customer', id: 'cus_fixture' } }), { code: 'STRIPE_WEBHOOK_RELATED_OBJECT_INVALID' });
+  await assert.rejects(send({ related_object: { type: 'checkout.session', id: 'cs_live_fixture' } }), { code: 'STRIPE_SESSION_ID_INVALID' });
+  assert.equal(reads.length, 2);
+  assert.equal((await send({ type: 'v1.customer.created' })).supported, false);
+  assert.equal(reads.length, 2);
+  canonical = { ...canonical, livemode: true };
+  await assert.rejects(send({}), { code: 'STRIPE_WEBHOOK_SESSION_MISMATCH' });
 });
