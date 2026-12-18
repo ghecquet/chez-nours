@@ -21,10 +21,10 @@
   if (!document.getElementById('analytics-consent')) {
     const controls = document.createElement('div');
     controls.innerHTML = `<section id="analytics-consent" aria-labelledby="analytics-title" hidden>
-      <h2 id="analytics-title">Mesure d’audience</h2>
-      <p>Avec votre accord, Google Analytics utilise des cookies pour mesurer les visites et l’utilisation du site. Vous pouvez refuser ou retirer votre accord à tout moment. Votre choix est conservé pendant 6 mois.</p>
+      <h2 id="analytics-title">Cookies</h2>
+      <p>Nous utilisons, avec votre accord, des cookies Google Analytics pour comprendre la fréquentation du site. Vous pouvez modifier votre choix à tout moment dans les préférences cookies. Votre choix est conservé pendant 6 mois.</p>
       <p><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Comment Google utilise les données</a></p>
-      <div class="analytics-actions"><button type="button" id="analytics-reject">Refuser</button><button type="button" id="analytics-accept">Accepter</button></div>
+      <div class="analytics-actions"><button type="button" id="analytics-reject">Refuser</button><button type="button" id="analytics-accept">Accepter les cookies</button></div>
     </section>`;
     document.body.append(controls);
   }
@@ -32,7 +32,7 @@
     const button = document.createElement('button');
     button.id = 'analytics-settings';
     button.type = 'button';
-    button.textContent = 'Préférences de mesure d’audience';
+    button.textContent = 'Préférences cookies';
     const footer = document.querySelector('footer');
     if (!footer) button.className = 'analytics-floating';
     (footer || document.body).append(button);
