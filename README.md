@@ -5,6 +5,7 @@ Chez Nours is a duplex in Cauterets, in the French Pyrenees. The public landing 
 - [Booking application](booking/README.md) contains the Node server, site assets, provider integrations, database migrations and tests.
 - [Public landing page](index.html) is deployed to [chez-nours.com](https://chez-nours.com) by GitHub Pages from `main`.
 - [TV guide](tv-guide/README.md) covers the guide displayed at the property.
+- [Application deployment](scripts/deploy/README.md) covers GitHub validation, staging promotion and production rollback.
 - [Project archive](docs/archive/README.md) holds earlier designs, release notes and prototypes.
 
 ## Run locally
