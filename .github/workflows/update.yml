@@ -1,0 +1,159 @@
+name: Mettre à jour l’application
+run-name: Mise à jour ${{ inputs.environment }} par @${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environnement à mettre à jour
+        type: choice
+        required: true
+        default: staging
+        options:
+          - staging
+          - production
+          - all
+      sha:
+        description: 'Commit complet (facultatif : commit de main au lancement)'
+        type: string
+        required: false
+      check_only:
+        description: Vérifier les runners et les services sans déployer
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: application-manual-update
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'ghecquet' && github.triggering_actor == 'ghecquet'
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.release.outputs.sha }}
+      environment: ${{ steps.release.outputs.environment }}
+    steps:
+      - name: Exiger le dépôt privé de déploiement
+        shell: bash
+        env:
+          REPOSITORY: ${{ github.repository }}
+          IS_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [[ "$REPOSITORY" != ghecquet/chez-nours-deploy || "$IS_PRIVATE" != true ]]; then
+            echo '::error::Installer ce workflow dans le dépôt privé ghecquet/chez-nours-deploy. Ne pas enregistrer de runner de production sur le dépôt public.'
+            exit 1
+          fi
+      - name: Vérifier les paramètres
+        id: release
+        shell: bash
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          REQUESTED_SHA: ${{ inputs.sha }}
+        run: |
+          case "$TARGET_ENVIRONMENT" in
+            staging|production|all) ;;
+            *) echo '::error::Environnement invalide.'; exit 1 ;;
+          esac
+          RELEASE_SHA="$REQUESTED_SHA"
+          if [[ -z "$RELEASE_SHA" ]]; then
+            RELEASE_SHA="$(curl --fail --silent --show-error --retry 2 --max-time 20 \
+              https://api.github.com/repos/ghecquet/chez-nours/commits/main | jq -er .sha)"
+          fi
+          if [[ ! "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+            echo '::error::Le commit doit être un SHA complet de 40 caractères.'
+            exit 1
+          fi
+          printf 'sha=%s\nenvironment=%s\n' "$RELEASE_SHA" "$TARGET_ENVIRONMENT" >> "$GITHUB_OUTPUT"
+  staging:
+    needs: prepare
+    if: needs.prepare.outputs.environment == 'staging' || needs.prepare.outputs.environment == 'all'
+    runs-on: [self-hosted, macOS, chez-nours-staging]
+    timeout-minutes: 20
+    env:
+      RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+      CHECK_ONLY: ${{ inputs.check_only }}
+    steps:
+      - name: Mettre à jour staging sur le Mac
+        shell: bash
+        run: |
+          base="$HOME/Library/Application Support/chez-nours-deploy"
+          if [[ ! -r "$base/staging.json" || ! -r "$base/controller/macos-staging.mjs" ]]; then
+            echo '::error::Installer le contrôleur macOS et préserver la configuration staging avant de déployer.'
+            exit 1
+          fi
+          node_path="$(/usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["nodePath"])' "$base/staging.json")"
+          if [[ "$CHECK_ONLY" == true ]]; then
+            "$node_path" "$base/controller/macos-staging.mjs" --check
+          else
+            "$node_path" "$base/controller/macos-staging.mjs" --sha "$RELEASE_SHA"
+          fi
+  production:
+    needs: [prepare, staging]
+    if: >-
+      ${{ !cancelled() && needs.prepare.result == 'success' &&
+          (needs.prepare.outputs.environment == 'production' ||
+           (needs.prepare.outputs.environment == 'all' && needs.staging.result == 'success')) }}
+    runs-on: [self-hosted, linux, chez-nours-production]
+    timeout-minutes: 20
+    env:
+      RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+      CHECK_ONLY: ${{ inputs.check_only }}
+    steps:
+      - name: Vérifier l’installation du contrôleur
+        shell: bash
+        run: |
+          for file in controller.mjs smoke.mjs; do
+            if [[ ! -r "/usr/local/lib/chez-nours-deploy/$file" ]]; then
+              echo "::error::Installer $file dans /usr/local/lib/chez-nours-deploy/ avec le compte administrateur de la VM avant de relancer."
+              exit 1
+            fi
+            /opt/chez-nours/node/bin/node --check "/usr/local/lib/chez-nours-deploy/$file"
+          done
+          baseline=/etc/systemd/system/chez-nours-preview.service.d/release.conf
+          if [[ "$(systemctl show chez-nours-preview.service -p LoadState --value)" != loaded || ! -r "$baseline" ]]; then
+            echo '::error::Configurer le service de production et sa base de retour arrière avant de déployer.'
+            exit 1
+          fi
+      - name: Mettre à jour la production après vérification de staging
+        shell: bash
+        run: |
+          if [[ "$CHECK_ONLY" == true ]]; then
+            sudo -n -l /opt/chez-nours/node/bin/node \
+              /usr/local/lib/chez-nours-deploy/controller.mjs \
+              --environment production --sha "$RELEASE_SHA"
+            /opt/chez-nours/node/bin/node /usr/local/lib/chez-nours-deploy/smoke.mjs https://chez-nours.com
+            echo 'Production vérifiée. Aucun déploiement effectué.'
+            exit 0
+          fi
+          sudo -n /opt/chez-nours/node/bin/node \
+            /usr/local/lib/chez-nours-deploy/controller.mjs \
+            --environment production --sha "$RELEASE_SHA"
+  summary:
+    needs: [prepare, staging, production]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Résumer le résultat
+        shell: bash
+        env:
+          TARGET_ENVIRONMENT: ${{ needs.prepare.outputs.environment }}
+          RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+          STAGING_STATUS: ${{ needs.staging.result }}
+          PRODUCTION_STATUS: ${{ needs.production.result }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: |
+          {
+            printf '### Mise à jour de Chez Nours\n\n'
+            printf -- '- Environnement : `%s`\n' "$TARGET_ENVIRONMENT"
+            printf -- '- Commit : `%s`\n' "${RELEASE_SHA:-non résolu}"
+            printf -- '- Staging (Mac) : `%s`\n' "$STAGING_STATUS"
+            printf -- '- Production (VM) : `%s`\n' "$PRODUCTION_STATUS"
+            printf -- '- Vérification sans déploiement : `%s`\n' "$CHECK_ONLY"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync, unlinkSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { smoke } from './smoke.mjs';
@@ -29,10 +29,10 @@ export function eligibleRun(runs, sha) {
 }
 
 // Reverse every changed environment if either validation fails.
-export async function promote(sha, { activate, verify, restore }) {
+export async function promote(sha, { activate, verify, restore }, targets = ['staging', 'production']) {
   const previous = [];
   try {
-    for (const environment of ['staging', 'production']) {
+    for (const environment of targets) {
       const old = await activate(environment, sha);
       previous.push([environment, old]);
       await verify(environment, sha);
@@ -45,6 +45,24 @@ export async function promote(sha, { activate, verify, restore }) {
     }
     throw new AggregateError([error, ...failures], 'Deployment failed; rollback attempted');
   }
+}
+
+export function deploymentOptions(args) {
+  if (!args.length) return { targets: ['staging', 'production'], automatic: true };
+  const [flag, environment, shaFlag, sha, ...extra] = args;
+  if (flag !== '--environment' || !['staging', 'production', 'all'].includes(environment)
+    || (shaFlag !== undefined && (shaFlag !== '--sha' || !/^[a-f0-9]{40}$/.test(sha ?? '')))
+    || extra.length) {
+    throw new Error('Usage: controller.mjs [--environment staging|production|all [--sha <40-character SHA>]]');
+  }
+  return { targets: environment === 'all' ? ['staging', 'production'] : [environment], automatic: false, sha };
+}
+
+export function releaseOverride(previous, release) {
+  const directory = /^[\t ]*WorkingDirectory[\t ]*=.*$/gm;
+  if (!directory.test(previous)) throw new Error('Rollback baseline has no WorkingDirectory');
+  // Keep credentials and other host-specific directives in the same drop-in.
+  return previous.replace(directory, `WorkingDirectory=${release}/booking`);
 }
 
 function override(environment) {
@@ -79,7 +97,7 @@ async function prepare(sha) {
   return release;
 }
 
-async function main() {
+async function main(options) {
   if (process.getuid() !== 0) throw new Error('Deployment controller must run as root');
   mkdirSync(state, { recursive: true, mode: 0o700 });
   const journal = `${state}/rollback.json`;
@@ -95,22 +113,34 @@ async function main() {
   };
   // Recover an interrupted promotion before considering another release.
   for (const [environment, previous] of [...pending].reverse()) restore(environment, previous);
-  const branch = await api('commits/main');
-  const sha = branch.sha;
+  for (const environment of options.targets) {
+    const path = override(environment);
+    if (!existsSync(path)) throw new Error(`Missing rollback baseline: ${path}. Configure the ${environment} service before deploying.`);
+    releaseOverride(readFileSync(path, 'utf8'), `${root}/releases/baseline-check`);
+  }
+  const sha = options.sha ?? (await api('commits/main')).sha;
   if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('Invalid release SHA');
-  const marker = `${state}/deployed`;
-  if (existsSync(marker) && readFileSync(marker, 'utf8').trim() === sha) return;
-  const { workflow_runs: runs } = await api(`actions/workflows/${workflow}/runs?branch=main&status=success&per_page=20`);
+  const marker = environment => `${state}/deployed-${environment}`;
+  if (options.automatic && options.targets.every(environment =>
+    existsSync(marker(environment)) && readFileSync(marker(environment), 'utf8').trim() === sha)) return;
+  const { workflow_runs: runs } = await api(`actions/workflows/${workflow}/runs?branch=main&head_sha=${sha}&status=success&per_page=100`);
   const run = eligibleRun(runs, sha);
-  if (!run) { console.log('Waiting for successful main validation.'); return; }
+  if (!run) {
+    if (!options.automatic) throw new Error(`No successful main validation for ${sha}`);
+    console.log('Waiting for successful main validation.'); return;
+  }
+  if (options.targets.length === 1 && options.targets[0] === 'production') {
+    // Production receives exactly the release currently verified on staging.
+    await smoke(environments.staging.origin, sha);
+  }
   const attempted = `${state}/attempted`;
   const attempt = `${sha}:${run.id}:${run.run_attempt}`;
-  if (existsSync(attempted) && readFileSync(attempted, 'utf8') === attempt) {
+  if (options.automatic && existsSync(attempted) && readFileSync(attempted, 'utf8') === attempt) {
     console.log('This release attempt failed; rerun validation or push a fix to retry.');
     return;
   }
   const release = await prepare(sha);
-  writeFileSync(attempted, attempt, { mode: 0o600 });
+  if (options.automatic) writeFileSync(attempted, attempt, { mode: 0o600 });
   await promote(sha, {
     activate(environment) {
       const path = override(environment);
@@ -119,7 +149,7 @@ async function main() {
       pending.push([environment, previous]);
       saveJournal();
       // Register rollback before restart: a failed restart also needs restoration.
-      try { apply(environment, `[Service]\nWorkingDirectory=${release}/booking\n`); }
+      try { apply(environment, releaseOverride(previous, release)); }
       catch (error) { restore(environment, previous); throw error; }
       return previous;
     },
@@ -132,13 +162,27 @@ async function main() {
       throw failure;
     },
     restore,
-  });
+  }, options.targets);
   unlinkSync(journal);
-  writeFileSync(`${marker}.next`, `${sha}\n`, { mode: 0o600 });
-  renameSync(`${marker}.next`, marker);
-  console.log(`Deployed ${sha} to staging and production.`);
+  for (const environment of options.targets) {
+    writeFileSync(`${marker(environment)}.next`, `${sha}\n`, { mode: 0o600 });
+    renameSync(`${marker(environment)}.next`, marker(environment));
+  }
+  console.log(`Deployed ${sha} to ${options.targets.join(' and ')}.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
+  const locked = process.argv[2] === '--lock-held';
+  const args = process.argv.slice(locked ? 3 : 2);
+  const options = deploymentOptions(args);
+  if (process.getuid() !== 0) throw new Error('Deployment controller must run as root');
+  if (locked) await main(options);
+  else {
+    mkdirSync(state, { recursive: true, mode: 0o700 });
+    // The timer and manual commands share one kernel lock, released even on a crash.
+    const result = spawnSync('flock', ['--nonblock', `${state}/deploy.lock`,
+      process.execPath, process.argv[1], '--lock-held', ...args], { stdio: 'inherit' });
+    if (result.error) throw result.error;
+    process.exitCode = result.status ?? 1;
+  }
 }

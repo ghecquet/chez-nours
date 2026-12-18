@@ -1,9 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { eligibleRun, promote } from './controller.mjs';
+import { eligibleRun, promote, releaseOverride } from './controller.mjs';
 
 const trusted = { head_sha: 'abc', head_branch: 'main', event: 'push', status: 'completed',
   conclusion: 'success', repository: { full_name: 'ghecquet/chez-nours' } };
+
+test('changing releases retains production credential settings in the drop-in', () => {
+  const previous = '[Service]\nWorkingDirectory=/opt/chez-nours/releases/old/booking\nLoadCredential=stripe.env:/etc/chez-nours/stripe.env\n';
+  assert.equal(releaseOverride(previous, '/opt/chez-nours/releases/new'),
+    '[Service]\nWorkingDirectory=/opt/chez-nours/releases/new/booking\nLoadCredential=stripe.env:/etc/chez-nours/stripe.env\n');
+  assert.throws(() => releaseOverride('[Service]\nLoadCredential=stripe.env:/etc/chez-nours/stripe.env\n', '/opt/release'),
+    /no WorkingDirectory/);
+});
 
 test('only a successful trusted main commit is eligible', () => {
   assert.equal(eligibleRun([trusted], 'abc'), trusted);
