@@ -1,14 +1,76 @@
 (() => {
   'use strict';
 
-  const measurementId = document.currentScript?.dataset.measurementId || '';
+  const measurementId = document.currentScript?.dataset.measurementId
+    ?? window.chezNoursAnalyticsConfig?.measurementId ?? '';
   if (!/^G-[A-Z0-9]+$/.test(measurementId)) return;
+  const hostname = new URL(location.origin).hostname;
+  if (hostname.startsWith('owner.') || hostname.startsWith('owner-')
+    || document.documentElement?.dataset.ownerHost === 'true'
+    || /^\/(?:airbnb|mon-sejour|owner|account)(?:\/|$)/.test(location.pathname)) return;
+
+  const app = document.documentElement?.dataset.analyticsApp || 'landing';
+  const bookingScreens = { home: 'Accueil', availability: 'Disponibilités', booking: 'Réservation',
+    checkout: 'Paiement', signin: 'Connexion', error: 'Erreur' };
+  const guideScreens = { accueil: 'Accueil', wifi: 'Wi-Fi', logement: 'Le logement', decouvrir: 'À découvrir', depart: 'Départ' };
+  let screen = app === 'booking' ? (location.hash.slice(1) || 'home') : null;
+  let lastPage = '';
 
   const storageKey = 'chez-nours.analytics-consent.v1';
   const lifetime = 180 * 24 * 60 * 60 * 1000;
+  if (!document.getElementById('analytics-consent')) {
+    const controls = document.createElement('div');
+    controls.innerHTML = `<section id="analytics-consent" aria-labelledby="analytics-title" hidden>
+      <h2 id="analytics-title">Mesure d’audience</h2>
+      <p>Avec votre accord, Google Analytics utilise des cookies pour mesurer les visites et l’utilisation du site. Vous pouvez refuser ou retirer votre accord à tout moment. Votre choix est conservé pendant 6 mois.</p>
+      <p><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Comment Google utilise les données</a></p>
+      <div class="analytics-actions"><button type="button" id="analytics-reject">Refuser</button><button type="button" id="analytics-accept">Accepter</button></div>
+    </section>`;
+    document.body.append(controls);
+  }
+  if (!document.getElementById('analytics-settings')) {
+    const button = document.createElement('button');
+    button.id = 'analytics-settings';
+    button.type = 'button';
+    button.textContent = 'Préférences de mesure d’audience';
+    const footer = document.querySelector('footer');
+    if (!footer) button.className = 'analytics-floating';
+    (footer || document.body).append(button);
+  }
   const banner = document.getElementById('analytics-consent');
   const settings = document.getElementById('analytics-settings');
   let started = false;
+
+  function pageDetails() {
+    let path = location.pathname;
+    let title = 'Chez Nours';
+    if (app === 'booking') {
+      if (!Object.hasOwn(bookingScreens, screen)) return null;
+      // Only fixed route names, never guest identifiers or form contents.
+      path = ['/payment/return', '/payment/cancel'].includes(path) ? path : '/';
+      path += `#${screen}`;
+      title += ` — ${bookingScreens[screen]}`;
+    } else if (app === 'guide') {
+      const route = location.hash.slice(1);
+      const page = Object.hasOwn(guideScreens, route) ? route : 'accueil';
+      path = `/tv-guide/#${page}`;
+      title += ` — Guide — ${guideScreens[page]}`;
+    }
+    let referrer = '';
+    try { referrer = document.referrer ? new URL(document.referrer).origin : ''; } catch { /* Invalid referrer. */ }
+    return { page_location: `${location.origin}${path}`, page_title: title, page_referrer: referrer };
+  }
+
+  function pageView() {
+    if (!started) return;
+    const page = pageDetails();
+    window[`ga-disable-${measurementId}`] = !page;
+    if (!page) { lastPage = ''; return; }
+    if (lastPage === page.page_location) return;
+    lastPage = page.page_location;
+    window.gtag('set', page);
+    window.gtag('event', 'page_view', page);
+  }
 
   function readChoice() {
     try {
@@ -22,7 +84,7 @@
   }
 
   function start() {
-    if (started) return;
+    if (started || !pageDetails()) return;
     started = true;
     window[`ga-disable-${measurementId}`] = false;
     window.dataLayer = window.dataLayer || [];
@@ -39,10 +101,10 @@
       cookie_domain: 'none',
       cookie_path: '/',
       cookie_expires: lifetime / 1000,
-      // Do not forward query parameters or fragments to Analytics.
-      page_location: `${location.origin}${location.pathname}`,
-      page_referrer: document.referrer ? new URL(document.referrer).origin : '',
+      send_page_view: false,
+      ...pageDetails(),
     });
+    pageView();
     const script = document.createElement('script');
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
@@ -82,4 +144,23 @@
   const choice = readChoice();
   banner.hidden = choice !== null;
   if (choice === 'accepted') start();
+  window.addEventListener('chez-nours:page-view', event => {
+    if (app !== 'booking') return;
+    screen = Object.hasOwn(bookingScreens, event.detail?.screen) ? event.detail.screen : null;
+    if (!started && readChoice() === 'accepted') start();
+    pageView();
+  });
+  window.addEventListener('hashchange', () => { if (app === 'guide') pageView(); });
+  if (app === 'guide') {
+    if (!banner.hidden) document.getElementById('analytics-reject').focus();
+    document.addEventListener('keydown', event => {
+      if (banner.hidden || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)) return;
+      const reject = document.getElementById('analytics-reject');
+      const accept = document.getElementById('analytics-accept');
+      if (event.key === 'Enter') (document.activeElement === accept ? accept : reject).click();
+      else (document.activeElement === reject ? accept : reject).focus();
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+  }
 })();

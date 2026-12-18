@@ -96,7 +96,8 @@ document.addEventListener("keydown", (event) => {
     return tile.offsetLeft === activeTile.offsetLeft
       && Math.sign(tile.offsetTop - activeTile.offsetTop) === vertical;
   });
-  nextTile?.focus();
+  if (nextTile) nextTile.focus();
+  else if (event.key === "ArrowDown") document.getElementById("analytics-settings")?.focus();
 });
 
 window.addEventListener("hashchange", showPage);

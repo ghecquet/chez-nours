@@ -720,6 +720,9 @@ function browserApp(documentRef, windowRef) {
     });
     if (updateHash && windowRef.location.hash !== `#${name}`) windowRef.history.pushState(null, "", `#${name}`);
     updateDocumentTitle();
+    if (typeof windowRef.CustomEvent === "function") {
+      windowRef.dispatchEvent(new windowRef.CustomEvent("chez-nours:page-view", { detail: { screen: name } }));
+    }
     if (focus) {
       $("#main-content").focus({ preventScroll: true });
       windowRef.scrollTo({ top: 0, behavior: "auto" });

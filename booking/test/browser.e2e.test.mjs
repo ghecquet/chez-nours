@@ -54,6 +54,45 @@ async function fixture(t, { otpTtlMs = 300_000, otpMaxAttempts = 5, ratePerEmail
   return { browser, origin, clock, db, bookingDemoService, mailKey, ownerPassword, ownerTotpSecret };
 }
 
+test('analytics consent covers booking and guide navigation without leaking private URL details', async t => {
+  const { browser, origin } = await fixture(t);
+  const context = await browser.newContext();
+  const googleRequests = [];
+  await context.route('https://www.googletagmanager.com/**', async route => {
+    googleRequests.push(route.request().url());
+    await route.fulfill({ contentType: 'text/javascript', body: '/* Analytics stub: never contact Google in tests. */' });
+  });
+  const page = await context.newPage();
+  await page.goto(`${origin}/?local-demo=1&email=private@example.test#home`);
+  await page.locator('#analytics-consent').waitFor({ state: 'visible' });
+  assert.equal(googleRequests.length, 0);
+  await page.locator('#analytics-accept').click();
+  await page.waitForFunction(() => window.dataLayer?.some(args => args[0] === 'event'));
+  await page.locator('[data-availability-entry]').first().click();
+  await page.waitForFunction(() => window.dataLayer?.some(args => args[0] === 'event' && args[2].page_location.endsWith('#availability')));
+  const bookingViews = await page.evaluate(() => window.dataLayer.filter(args => args[0] === 'event').map(args => args[2]));
+  assert.ok(bookingViews.every(view => !JSON.stringify(view).includes('private@example.test')));
+  assert.ok(bookingViews.every(view => !view.page_location.includes('?')));
+  await page.goto(`${origin}/tv-guide/`);
+  assert.equal(await page.locator('#analytics-consent').isVisible(), false);
+  await page.locator('a[href="#decouvrir"]').click();
+  await page.waitForFunction(() => window.dataLayer?.some(args => args[0] === 'event' && args[2].page_location.endsWith('/tv-guide/#decouvrir')));
+  assert.ok(googleRequests.length >= 2);
+  await page.keyboard.press('Escape');
+  await page.locator('#accueil').waitFor({ state: 'visible' });
+  await page.locator('a[href="#depart"]').focus();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.locator('#analytics-settings').evaluate(button => document.activeElement === button), true);
+  await page.keyboard.press('Enter');
+  await page.locator('#analytics-consent').waitFor({ state: 'visible' });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !window.gtag && localStorage.getItem('chez-nours.analytics-consent.v1')?.includes('rejected'));
+  const owner = await context.newPage();
+  await owner.goto(origin.replace('127.0.0.1', 'owner.chez-nours.localhost'));
+  assert.equal(await owner.locator('#analytics-consent').count(), 0);
+  assert.equal(await owner.evaluate(() => Boolean(window.gtag)), false);
+});
+
 test('a private stay link opens the shared account and downloads its guide', async (t) => {
   const stay = { reference: '1234', arrival: '2026-12-15', departure: '2026-12-18', guideAvailable: false, channel: 'direct', totalMinor: 24000 };
   const token = 'browser-fixture-token';
@@ -561,6 +600,7 @@ test('direct checkout itemizes the cleaning fee, tourist tax and refundable depo
   });
   const page = await f.browser.newPage();
   await page.goto(f.origin);
+  await page.locator('#analytics-reject').click();
   assert.match(await page.locator('[data-property-capacity]').textContent(), /4 voyageurs/);
   await page.locator('[data-availability-entry]').click();
   const availableDates = page.locator('[data-calendar-days] .calendar-open:not([disabled])');

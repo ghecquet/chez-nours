@@ -32,25 +32,35 @@ Open [the public-site preview](http://127.0.0.1:8000/). The [Pages workflow](.gi
 
 ## Audience measurement
 
-The public landing page supports Google Analytics 4. Set `data-measurement-id`
-on the `analytics.js` script in `index.html` to the web stream's measurement ID
-(`G-...`, available in Google Analytics → Admin → Data streams → Web).
-An empty ID disables both Analytics and the consent controls. Publish through
-the usual Pages workflow after configuring the ID.
+The landing page, booking application and TV guide share Google Analytics 4 and
+one consent component. Configure the web stream ID once in `analytics-config.js`
+(`G-...`, from Google Analytics → Admin → Data streams → Web). An empty ID disables
+Analytics and its controls everywhere. The Pages build copies the shared assets,
+and the booking server serves them directly from the release root.
 
-The Google script loads only after the visitor accepts audience measurement.
-Accepting and refusing are remembered in local storage for 180 days; the footer
-preferences button lets visitors change their choice. Withdrawing consent
-disables collection, removes this integration's host-only Analytics cookies and
-reloads the page to unload Google. Advertising consent stays denied. Page URLs
-sent by the initial configuration exclude query parameters and fragments;
-referrers are reduced to their origin. No tracking is added to the booking,
-owner or TV applications.
+Google loads only after the visitor accepts audience measurement. Acceptance and
+refusal are remembered in local storage for 180 days, separately for each origin.
+Visitors can change their choice through the preferences button on each public
+page. Withdrawal disables collection, clears this integration's host-only cookies
+and reloads the page. Advertising consent stays denied.
 
-In the GA4 web stream, review enhanced measurement settings before enabling
-additional automatic collection (such as outbound links or site search), since
-these can collect URLs independently of the initial page configuration. To
-verify the installation, open the deployed page, accept measurement and check
-GA4's Realtime report; an ad blocker can prevent collection. Visitors who refuse
-are not counted. Run the consent checks with
-`node --test scripts/analytics.test.mjs`.
+Page views cover the landing page and fixed booking/TV-guide screen names.
+Query strings, arbitrary fragments, form contents and dynamic page titles are not
+included. Referrers are reduced to their origin. Owner hosts, private stay links
+and authenticated account screens are excluded. Versioned booking-terms documents
+remain byte-for-byte unchanged because their hashes are part of acceptance records.
+
+Automatic page views are disabled in the tag configuration; in the GA4 web stream,
+turn off history-based automatic page views to avoid duplicates. Review other
+enhanced measurement features such as forms, outbound links and site search before
+enabling them, since they can collect data separately from these explicit events.
+Staging uses the same configured stream; distinguish it by hostname in reports.
+
+After deploying, accept measurement and check GA4 Realtime. Refusing visitors are
+not counted, and an ad blocker can prevent collection. Consent and route checks:
+
+```sh
+node --test scripts/analytics.test.mjs
+cd booking
+USE_SYSTEM_CHROME=1 node --test --test-name-pattern='analytics consent covers' test/browser.e2e.test.mjs
+```

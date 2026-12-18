@@ -19,7 +19,7 @@ const text = (name) => readFile(new URL(name, publicRoot), "utf8");
 
 test("static document exposes accessible home, OTP and account landmarks", async () => {
   const html = await text("index.html");
-  assert.match(html, /<html lang="fr">/);
+  assert.match(html, /<html lang="fr" data-analytics-app="booking">/);
   assert.match(html, /class="skip-link" href="#main-content"/);
   assert.match(html, /<main id="main-content" tabindex="-1">/);
   assert.match(html, /data-screen="home"/);

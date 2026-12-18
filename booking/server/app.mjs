@@ -344,13 +344,16 @@ async function bodyBuffer(request, maxBytes = MAX_STRIPE_WEBHOOK_BODY) {
   return Buffer.concat(chunks);
 }
 
-function securityHeaders({ noStore = false, nonce } = {}) {
-  const scriptSource = nonce ? `'self' 'nonce-${nonce}'` : "'self'";
+function securityHeaders({ noStore = false, nonce, analytics = false } = {}) {
+  const scriptSource = (nonce ? `'self' 'nonce-${nonce}'` : "'self'")
+    + (analytics ? ' https://www.googletagmanager.com' : '');
+  const analyticsImages = analytics ? ' https://www.googletagmanager.com https://*.google-analytics.com' : '';
+  const analyticsConnections = analytics ? ' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com' : '';
   return {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'X-Frame-Options': 'DENY',
-    'Content-Security-Policy': `default-src 'self'; script-src ${scriptSource}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
+    'Content-Security-Policy': `default-src 'self'; script-src ${scriptSource}; style-src 'self' 'unsafe-inline'; img-src 'self' data:${analyticsImages}; connect-src 'self'${analyticsConnections}; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
     ...(noStore ? { 'Cache-Control': 'no-store' } : { 'Cache-Control': 'no-cache' }),
   };
 }
@@ -434,7 +437,9 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
     return;
   }
   const tvGuidePage = pathname.startsWith('/tv-guide/');
-  const root = tvGuidePage ? resolve(import.meta.dirname, '../../tv-guide') : resolve(publicDirectory);
+  const sharedAnalyticsAsset = ['/analytics.js', '/analytics-config.js', '/analytics.css'].includes(pathname);
+  const root = sharedAnalyticsAsset ? resolve(import.meta.dirname, '../..')
+    : tvGuidePage ? resolve(import.meta.dirname, '../../tv-guide') : resolve(publicDirectory);
   if (tvGuidePage) pathname = pathname.slice('/tv-guide'.length);
   const stayLinkPage = ['/airbnb/', '/mon-sejour/'].includes(pathname);
   const requested = pathname === '/' || stayLinkPage ? '/index.html' : pathname;
@@ -451,7 +456,9 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
     catch { throw new AuthError('NOT_FOUND', 404); }
   }
   const extension = extname(filePath).toLowerCase();
-  const headers = { ...securityHeaders(), 'Content-Type': MIME.get(extension) ?? 'application/octet-stream' };
+  const analytics = extension === '.html' && !ownerHost && !stayLinkPage
+    && (tvGuidePage || filePath === resolve(root, 'index.html'));
+  const headers = { ...securityHeaders({ analytics }), 'Content-Type': MIME.get(extension) ?? 'application/octet-stream' };
   if (extension === '.mp4') {
     headers['Accept-Ranges'] = 'bytes';
     const range = request.method === 'GET' && /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '');
@@ -492,15 +499,15 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
       const demoConfig = ownerHost ? '{syntheticOnly:true}' : `{mailKey:${JSON.stringify(demoMailKey)},syntheticOnly:true,stripeTestEnabled:${Boolean(stripeTestEnabled)},stripeTestAllowRealEmail:${Boolean(stripeTestAllowRealEmail)},maxGuests:${maxGuests}}`;
       const bootstrap = `<script nonce="${nonce}">window.__CN_LOCAL_DEMO__=Object.freeze(${demoConfig});</script>`;
       content = Buffer.from(htmlWithPropertyFacts.includes('</head>') ? htmlWithPropertyFacts.replace('</head>', `${bootstrap}</head>`) : `${bootstrap}${htmlWithPropertyFacts}`);
-      Object.assign(headers, securityHeaders({ noStore: true, nonce }));
+      Object.assign(headers, securityHeaders({ noStore: true, nonce, analytics }));
     } else {
       content = Buffer.from(htmlWithPropertyFacts);
-      Object.assign(headers, securityHeaders({ noStore: true }));
+      Object.assign(headers, securityHeaders({ noStore: true, analytics }));
     }
   } else if (extension === '.js' || extension === '.html') {
     // Frontend capability flags and staging copy can change independently of
     // the HTML shell; do not let a CDN/browser retain an older test build.
-    Object.assign(headers, securityHeaders({ noStore: true }));
+    Object.assign(headers, securityHeaders({ noStore: true, analytics }));
     if (extension === '.html' && pathname.startsWith('/conditions-generales-de-vente/')) {
       headers['Cache-Control'] = 'no-store, no-transform';
     }

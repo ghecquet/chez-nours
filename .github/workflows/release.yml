@@ -31,6 +31,7 @@ jobs:
       - run: npm test
         working-directory: booking
       - run: node --test scripts/deploy/*.test.mjs
+      - run: node --test scripts/analytics.test.mjs
       - run: bash scripts/build-public-site.sh "$RUNNER_TEMP/public-site"
       - name: Smoke test the release without provider credentials
         shell: bash

@@ -943,6 +943,8 @@ test('TV guide keeps its published address and relative assets after the product
   assert.equal(guide.response.status, 200);
   assert.match(guide.text, /Chez Nours · Guide du séjour/);
   assert.doesNotMatch(guide.text, /__CN_LOCAL_DEMO__/);
+  assert.match(guide.text, /src="\/analytics-config\.js"/);
+  assert.match(guide.response.headers.get('content-security-policy'), /script-src 'self' https:\/\/www\.googletagmanager\.com/);
   const stylesheet = await f.request('/tv-guide/guide.css');
   assert.equal(stylesheet.response.status, 200);
   assert.match(stylesheet.response.headers.get('content-type'), /text\/css/);
@@ -951,4 +953,19 @@ test('TV guide keeps its published address and relative assets after the product
   const image = await f.request('/tv-guide/chez-nours.jpeg');
   assert.equal(image.response.status, 200);
   assert.match(image.response.headers.get('content-type'), /image\/jpeg/);
+});
+
+test('shared analytics assets are available while owner and API policies stay restricted', async t => {
+  const f = await backendFixture(t);
+  for (const [path, contentType] of [['/analytics.js', /javascript/], ['/analytics-config.js', /javascript/], ['/analytics.css', /text\/css/]]) {
+    const asset = await f.request(path);
+    assert.equal(asset.response.status, 200);
+    assert.match(asset.response.headers.get('content-type'), contentType);
+  }
+  const ownerHost = new URL(f.origin.replace('127.0.0.1', 'owner.chez-nours.localhost')).host;
+  const owner = await f.request('/', { requestHost: ownerHost });
+  assert.equal(owner.response.status, 200);
+  assert.doesNotMatch(owner.response.headers.get('content-security-policy'), /googletagmanager|google-analytics/);
+  const health = await f.request('/health');
+  assert.doesNotMatch(health.response.headers.get('content-security-policy'), /googletagmanager|google-analytics/);
 });
