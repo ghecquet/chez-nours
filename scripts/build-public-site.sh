@@ -7,7 +7,7 @@ output=$(cd "$output" && pwd)
 cd "$(dirname "$0")/.."
 
 mkdir -p "$output/booking/public/assets" "$output/tv-guide"
-cp index.html styles.css CNAME .nojekyll "$output/"
+cp index.html styles.css analytics.js CNAME .nojekyll "$output/"
 cp -R assets "$output/"
 cp -R booking/public/conditions-generales-de-vente "$output/"
 cp booking/public/property-media.css "$output/booking/public/"

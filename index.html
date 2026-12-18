@@ -21,6 +21,8 @@
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="booking/public/property-media.css" />
+    <!-- Audience measurement loads only after the visitor accepts. -->
+    <script defer src="analytics.js" data-measurement-id="G-7J13L6Q7JK"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -168,6 +170,15 @@
         </section>
       </section>
     </main>
-    <footer>Chez Nours · Cauterets, Hautes-Pyrénées · <a href="conditions-generales-de-vente/2026-12-16.html">Conditions générales de vente</a></footer>
+    <footer>Chez Nours · Cauterets, Hautes-Pyrénées · <a href="conditions-generales-de-vente/2026-12-16.html">Conditions générales de vente</a> <button type="button" id="analytics-settings" hidden>Préférences de mesure d’audience</button></footer>
+    <section class="analytics-consent" id="analytics-consent" aria-labelledby="analytics-title" hidden>
+      <h2 id="analytics-title">Mesure d’audience</h2>
+      <p>Avec votre accord, Google Analytics utilise des cookies pour mesurer les visites et l’utilisation du site. Vous pouvez refuser ou retirer votre accord à tout moment via les préférences en bas de page. Votre choix est conservé pendant 6 mois.</p>
+      <p><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Comment Google utilise les données</a></p>
+      <div class="analytics-actions">
+        <button type="button" id="analytics-reject">Refuser</button>
+        <button type="button" id="analytics-accept">Accepter</button>
+      </div>
+    </section>
   </body>
 </html>

@@ -29,3 +29,28 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$output"
 ```
 
 Open [the public-site preview](http://127.0.0.1:8000/). The [Pages workflow](.github/workflows/pages.yml) publishes the landing page, its shared media and the TV guide.
+
+## Audience measurement
+
+The public landing page supports Google Analytics 4. Set `data-measurement-id`
+on the `analytics.js` script in `index.html` to the web stream's measurement ID
+(`G-...`, available in Google Analytics → Admin → Data streams → Web).
+An empty ID disables both Analytics and the consent controls. Publish through
+the usual Pages workflow after configuring the ID.
+
+The Google script loads only after the visitor accepts audience measurement.
+Accepting and refusing are remembered in local storage for 180 days; the footer
+preferences button lets visitors change their choice. Withdrawing consent
+disables collection, removes this integration's host-only Analytics cookies and
+reloads the page to unload Google. Advertising consent stays denied. Page URLs
+sent by the initial configuration exclude query parameters and fragments;
+referrers are reduced to their origin. No tracking is added to the booking,
+owner or TV applications.
+
+In the GA4 web stream, review enhanced measurement settings before enabling
+additional automatic collection (such as outbound links or site search), since
+these can collect URLs independently of the initial page configuration. To
+verify the installation, open the deployed page, accept measurement and check
+GA4's Realtime report; an ad blocker can prevent collection. Visitors who refuse
+are not counted. Run the consent checks with
+`node --test scripts/analytics.test.mjs`.
