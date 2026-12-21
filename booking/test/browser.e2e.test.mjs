@@ -106,6 +106,9 @@ test('a private stay link opens the shared account and downloads its guide', asy
   const { browser, origin } = await fixture(t, {
     airbnbStays: {
       async fromToken(supplied, { includeIdentity } = {}) {
+        if (supplied === 'airbnb-contact-fixture') {
+          return { reference: 'HMFIXTURE', arrival: stay.arrival, departure: stay.departure, guideAvailable: true };
+        }
         return supplied === token ? { ...stay, ...(includeIdentity ? { reservationId: stay.reference, email: 'guest@example.test' } : {}) } : null;
       },
     },
@@ -136,6 +139,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(await page.locator('[data-reservation-reference]').textContent(), 'Référence de réservation');
   assert.equal(await page.locator('[data-reservation-id]').textContent(), stay.reference);
   assert.equal(await page.locator('[data-reservation-total]').isVisible(), true);
+  assert.equal(await page.locator('[data-airbnb-stay-requests]').isVisible(), false);
   await page.getByText('Le duplex et ses équipements').waitFor();
   await page.getByText('Cauterets en toute saison').waitFor();
   assert.equal(await page.locator('[data-stay-guide-downloads]').isVisible(), true);
@@ -170,6 +174,14 @@ test('a private stay link opens the shared account and downloads its guide', asy
   await page.goto(origin + '/mon-sejour/');
   await page.locator('[data-private-stay-status]').waitFor({ state: 'visible' });
   assert.equal(await page.locator('[data-reservation]').isVisible(), false);
+  const airbnbPage = await browser.newPage({ locale: 'fr-FR' });
+  await airbnbPage.goto(origin + '/mon-sejour/#airbnb-contact-fixture');
+  const airbnbContact = airbnbPage.locator('[data-airbnb-stay-requests]');
+  await airbnbContact.waitFor({ state: 'visible' });
+  assert.equal(await airbnbContact.innerText(), 'Une question ? Contactez-nous via la messagerie Airbnb ou contact@chez-nours.com');
+  assert.equal(await airbnbContact.getByRole('link', { name: 'messagerie Airbnb' }).getAttribute('href'), 'https://www.airbnb.com/trips');
+  assert.equal(await airbnbContact.getByRole('link', { name: 'contact@chez-nours.com' }).getAttribute('href'), 'mailto:contact@chez-nours.com');
+  assert.equal(await airbnbPage.locator('[data-stay-request-form]').isVisible(), false);
 });
 
 async function openSignin(page, origin, locale = 'fr') {
