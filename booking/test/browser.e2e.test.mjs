@@ -106,7 +106,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   const token = 'browser-fixture-token';
   const requests = [];
   const { browser, origin } = await fixture(t, {
-    guideCredentials: { buildingEntranceCode: 'A0297#', wifiPassword: 'fixture-wifi', skiLockerCode: '0000' },
+    guideCredentials: { buildingEntranceCode: 'A0297#', wifiPassword: 'fixture-wifi', skiLockerCode: '0000', propertyAddress: 'Fixture address' },
     airbnbStays: {
       async fromToken(supplied, { includeIdentity, includeReservationId } = {}) {
         if (supplied === 'airbnb-contact-fixture') {
@@ -153,7 +153,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   await page.getByText('Le duplex et ses équipements').waitFor();
   await page.getByText('Cauterets en toute saison').waitFor();
   const arrival = page.getByRole('region', { name: 'Informations d’arrivée' });
-  for (const value of ['A0297#', 'Les Fauvettes', 'fixture-wifi', '0000']) {
+  for (const value of ['Fixture address', 'A0297#', 'Les Fauvettes', 'fixture-wifi', '4 rue du Pont-Neuf, Cauterets', '0000']) {
     assert.ok(await arrival.getByText(value, { exact: true }).isVisible());
   }
   assert.equal(await arrival.getByText('Code Igloohome', { exact: true }).isVisible(), false);

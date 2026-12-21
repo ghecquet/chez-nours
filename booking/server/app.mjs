@@ -405,10 +405,12 @@ async function sendGuidePdf(response, directory, locale, fields) {
   response.end(body);
 }
 
-function stayGuidePayload(locale, pdfDirectory, { igloohomeCode, buildingEntranceCode, wifiPassword, skiLockerCode } = {}) {
+function stayGuidePayload(locale, pdfDirectory, { igloohomeCode, buildingEntranceCode, wifiPassword, skiLockerCode, propertyAddress } = {}) {
   return {
     sections: stayGuide[Object.hasOwn(stayGuide, locale) ? locale : 'fr'],
+    skiLockerAddress: '4 rue du Pont-Neuf, Cauterets',
     ...(pdfDirectory ? { pdfLocales: Object.keys(GUIDE_PDF) } : {}),
+    ...(propertyAddress ? { propertyAddress } : {}),
     ...(igloohomeCode ? { igloohomeCode } : {}),
     ...(buildingEntranceCode ? { buildingEntranceCode } : {}),
     ...(wifiPassword ? { wifiNetwork: 'Les Fauvettes', wifiPassword } : {}),
