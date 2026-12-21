@@ -2,6 +2,6 @@ window.chezNoursGuide = {
   wifiNetwork: "",
   wifiPassword: "",
   houseNotes: [],
-  checkoutTime: "",
+  checkoutTime: "10 h au plus tard",
   departureNotes: [],
 };
