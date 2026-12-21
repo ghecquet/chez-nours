@@ -133,11 +133,23 @@ test('a private stay link opens the shared account and downloads its guide', asy
   await page.getByText('Le duplex et ses équipements').waitFor();
   await page.getByText('Cauterets en toute saison').waitFor();
   assert.equal(await page.locator('[data-stay-guide-downloads]').isVisible(), true);
+  const links = page.locator('[data-stay-guide-downloads]').getByRole('link');
+  assert.equal(await links.count(), 1);
   assert.equal(page.url(), origin + '/mon-sejour/');
   const link = page.getByRole('link', { name: 'Français (PDF)' });
   const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
   assert.match(download.suggestedFilename(), /\.pdf$/);
   assert.equal(readFileSync(await download.path(), 'utf8'), '%PDF-private-fixture');
+  await page.locator('[data-locale="en"]').click();
+  await page.getByRole('link', { name: 'English (PDF)' }).waitFor();
+  assert.equal(await links.count(), 1);
+  assert.equal(await links.getAttribute('href'), '/mon-sejour/guide/en.pdf');
+  await page.locator('[data-locale="es"]').click();
+  await page.getByRole('link', { name: 'Español (PDF)' }).waitFor();
+  assert.equal(await links.count(), 1);
+  assert.equal(await links.getAttribute('href'), '/mon-sejour/guide/es.pdf');
+  await page.locator('[data-locale="fr"]').click();
+  await link.waitFor();
   for (const [kind, message] of [
     ['MODIFICATION', 'Peut-on décaler l’arrivée ?'],
     ['CANCELLATION', 'Je souhaite annuler ma réservation.'],

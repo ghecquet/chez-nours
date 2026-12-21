@@ -1010,23 +1010,6 @@ function browserApp(documentRef, windowRef) {
     $("[data-igloohome-code]").textContent = code;
   }
 
-  function renderGuideDownloads(locales, urlForLocale) {
-    const downloads = $('[data-stay-guide-downloads]');
-    const pdfLabels = { fr: 'Français', en: 'English', es: 'Español' };
-    downloads.replaceChildren();
-    for (const locale of locales) {
-      if (!Object.hasOwn(pdfLabels, locale)) continue;
-      const link = documentRef.createElement('a');
-      link.href = urlForLocale(locale);
-      link.lang = locale;
-      link.textContent = pdfLabels[locale] + ' (PDF)';
-      const item = documentRef.createElement('li');
-      item.append(link);
-      downloads.append(item);
-    }
-    downloads.hidden = !downloads.childElementCount;
-  }
-
   async function loadStayGuide() {
     stayGuideRequest?.abort();
     const request = new AbortController();
@@ -1034,22 +1017,31 @@ function browserApp(documentRef, windowRef) {
     const guide = $('[data-stay-guide]');
     const status = $('[data-stay-guide-status]');
     const content = $('[data-stay-guide-sections]');
+    const downloads = $('[data-stay-guide-downloads]');
+    const locale = state.locale;
     guide.hidden = false;
     const expanded = [...content.querySelectorAll("details[open]")].map(section => section.dataset.guideSection);
     content.replaceChildren();
     renderGuideArrival();
-    renderGuideDownloads([]);
+    downloads.hidden = true;
     status.textContent = t("stayGuideLoading");
     try {
       const guideRoute = stayLinkPath
-        ? `${stayLinkPath}guide?locale=${state.locale}`
-        : API_ROUTES.stayGuide(state.reservation.id, state.locale);
+        ? `${stayLinkPath}guide?locale=${locale}`
+        : API_ROUTES.stayGuide(state.reservation.id, locale);
       const { sections, pdfLocales = [], igloohomeCode } = await apiJson(guideRoute, { signal: request.signal });
       if (request.signal.aborted) return;
       renderGuideArrival(igloohomeCode);
-      renderGuideDownloads(pdfLocales, locale => stayLinkPath
-        ? `${stayLinkPath}guide/${locale}.pdf`
-        : `/api/v1/me/reservations/${encodeURIComponent(state.reservation.id)}/guide/${locale}.pdf`);
+      if (pdfLocales.includes(locale)) {
+        const pdfLabels = { fr: 'Français', en: 'English', es: 'Español' };
+        const link = downloads.querySelector('a');
+        link.href = stayLinkPath
+          ? `${stayLinkPath}guide/${locale}.pdf`
+          : `/api/v1/me/reservations/${encodeURIComponent(state.reservation.id)}/guide/${locale}.pdf`;
+        link.lang = locale;
+        link.textContent = pdfLabels[locale] + ' (PDF)';
+        downloads.hidden = false;
+      }
       for (const { id, title, groups } of sections) {
         const section = documentRef.createElement("details");
         section.dataset.guideSection = id;
