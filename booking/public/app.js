@@ -49,6 +49,8 @@ export const COPY = Object.freeze({
     stayGuideTitle: "Livret d’accueil", stayGuideLoading: "Chargement du livret…", stayGuideUnavailable: "Le livret est temporairement indisponible.",
     stayGuideDownload: "Téléchargez votre livret d'accueil personnalisé.",
     stayHours: "Arrivée à partir de 16 h · Départ au plus tard à 10 h",
+    arrivalAccessTitle: "Accès à l’appartement",
+    arrivalSkiLockerTitle: "Casier à skis",
     igloohomeCodeLabel: "Code Igloohome",
     buildingEntranceCodeLabel: "Code d’entrée de l’immeuble",
     wifiNetworkLabel: "Réseau Wi-Fi",
@@ -140,6 +142,8 @@ export const COPY = Object.freeze({
     stayGuideTitle: "Welcome guide", stayGuideLoading: "Loading the guide…", stayGuideUnavailable: "The guide is temporarily unavailable.",
     stayGuideDownload: "Download your personalized welcome guide.",
     stayHours: "Check-in from 4 pm · Check-out by 10 am",
+    arrivalAccessTitle: "Apartment access",
+    arrivalSkiLockerTitle: "Ski locker",
     igloohomeCodeLabel: "Igloohome PIN",
     buildingEntranceCodeLabel: "Building entrance code",
     wifiNetworkLabel: "Wi-Fi network",
@@ -231,6 +235,8 @@ export const COPY = Object.freeze({
     stayGuideTitle: "Guía de bienvenida", stayGuideLoading: "Cargando la guía…", stayGuideUnavailable: "La guía no está disponible temporalmente.",
     stayGuideDownload: "Descarga tu guía de bienvenida personalizada.",
     stayHours: "Entrada a partir de las 16:00 · Salida hasta las 10:00",
+    arrivalAccessTitle: "Acceso al apartamento",
+    arrivalSkiLockerTitle: "Taquilla de esquí",
     igloohomeCodeLabel: "Código Igloohome",
     buildingEntranceCodeLabel: "Código del portal",
     wifiNetworkLabel: "Red Wi-Fi",
@@ -1035,14 +1041,18 @@ function browserApp(documentRef, windowRef) {
   function renderGuideArrival(details = {}) {
     const section = $("[data-guide-arrival]");
     let hasDetails = false;
-    for (const field of section.querySelectorAll("[data-arrival-detail]")) {
-      const value = details[field.dataset.arrivalDetail] ?? "";
-      field.textContent = value;
-      field.parentElement.hidden = !value;
-      hasDetails ||= Boolean(value);
+    for (const group of section.querySelectorAll("[data-arrival-group]")) {
+      let hasValues = false;
+      for (const field of group.querySelectorAll("[data-arrival-detail]")) {
+        const value = details[field.dataset.arrivalDetail] ?? "";
+        field.textContent = value;
+        field.closest("div").hidden = !value;
+        hasValues ||= Boolean(value);
+      }
+      group.hidden = !hasValues;
+      hasDetails ||= hasValues;
     }
     section.hidden = !hasDetails;
-    $("[data-igloohome-instructions]").hidden = !details.igloohomeCode;
   }
 
   async function loadStayGuide() {

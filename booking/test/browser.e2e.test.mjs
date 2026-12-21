@@ -17,7 +17,7 @@ const identity = resolve(repo, 'booking/services/identity');
 const seed = JSON.parse(readFileSync(resolve(identity, 'fixtures/seed.json'), 'utf8'));
 
 async function fixture(t, { otpTtlMs = 300_000, otpMaxAttempts = 5, ratePerEmail = 3, stripeTestBookingService = null,
-  smoobuPricing, smoobuGuestCheckout, airbnbStays, postgresGuestService, guideCredentials,
+  smoobuPricing, smoobuGuestCheckout, airbnbStays, postgresGuestService, guideCredentials, readGuidePin,
   ownerPassword = 'browser-test-owner-password', ownerTotpSecret = 'bTFicm93c2VyLW93bmVyLXNlY3JldA' } = {}) {
   const dir = mkdtempSync(resolve(tmpdir(), 'chez-nours-browser-'));
   const db = openDatabase(resolve(dir, 'identity.sqlite'), resolve(identity, 'migrations'));
@@ -37,7 +37,7 @@ async function fixture(t, { otpTtlMs = 300_000, otpMaxAttempts = 5, ratePerEmail
   const server = createBookingServer({
     service, bookingDemoService, stripeTestBookingService, mailSink: sink, expectedOrigin: () => origin, demoMailKey: mailKey,
     smoobuPricing, smoobuGuestCheckout,
-    airbnbStays, postgresGuestService, guidePdfDirectory: airbnbStays ? dir : undefined, guideCredentialsFile,
+    airbnbStays, postgresGuestService, guidePdfDirectory: airbnbStays ? dir : undefined, guideCredentialsFile, readGuidePin,
     ownerOrigin: () => origin?.replace('127.0.0.1', 'owner.chez-nours.localhost'),
     publicDirectory: resolve(import.meta.dirname, '../public'),
   });
@@ -107,6 +107,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   const requests = [];
   const { browser, origin } = await fixture(t, {
     guideCredentials: { buildingEntranceCode: 'A0297#', wifiPassword: 'fixture-wifi', skiLockerCode: '0000', propertyAddress: 'Fixture address' },
+    readGuidePin: async id => id === '5678' ? '012345' : undefined,
     airbnbStays: {
       async fromToken(supplied, { includeIdentity, includeReservationId } = {}) {
         if (supplied === 'airbnb-contact-fixture') {
@@ -190,14 +191,23 @@ test('a private stay link opens the shared account and downloads its guide', asy
   await page.locator('[data-private-stay-status]').waitFor({ state: 'visible' });
   assert.equal(await page.locator('[data-reservation]').isVisible(), false);
   assert.equal(await page.getByText('fixture-wifi', { exact: true }).count(), 0);
-  const airbnbPage = await browser.newPage({ locale: 'fr-FR' });
+  const airbnbPage = await browser.newPage({ locale: 'fr-FR', viewport: { width: 390, height: 844 } });
   await airbnbPage.goto(origin + '/mon-sejour/#airbnb-contact-fixture');
   const airbnbContact = airbnbPage.locator('[data-airbnb-stay-requests]');
   await airbnbContact.waitFor({ state: 'visible' });
   assert.equal(await airbnbContact.innerText(), 'Une question ? Contactez-nous via la messagerie Airbnb ou contact@chez-nours.com');
   assert.equal(await airbnbContact.getByRole('link', { name: 'messagerie Airbnb' }).getAttribute('href'), 'https://www.airbnb.com/trips');
   assert.equal(await airbnbContact.getByRole('link', { name: 'contact@chez-nours.com' }).getAttribute('href'), 'mailto:contact@chez-nours.com');
-  await airbnbPage.getByRole('region', { name: 'Informations d’arrivée' }).getByText('fixture-wifi', { exact: true }).waitFor();
+  const mobileArrival = airbnbPage.getByRole('region', { name: 'Informations d’arrivée' });
+  const access = mobileArrival.getByRole('region', { name: 'Accès à l’appartement' });
+  const wifi = mobileArrival.getByRole('region', { name: 'Wi-Fi' });
+  const ski = mobileArrival.getByRole('region', { name: 'Casier à skis' });
+  await access.getByText('012345', { exact: true }).waitFor();
+  assert.ok(await wifi.getByText('fixture-wifi', { exact: true }).isVisible());
+  assert.ok(await ski.getByText('4 rue du Pont-Neuf, Cauterets', { exact: true }).isVisible());
+  assert.ok(await mobileArrival.evaluate(section => section.scrollWidth <= section.clientWidth));
+  const [accessBox, wifiBox, skiBox] = await Promise.all([access.boundingBox(), wifi.boundingBox(), ski.boundingBox()]);
+  assert.ok(accessBox.y < wifiBox.y && wifiBox.y < skiBox.y);
   assert.equal(await airbnbPage.locator('[data-stay-request-form]').isVisible(), false);
 });
 
