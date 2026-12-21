@@ -131,7 +131,7 @@
       // Unload the Google runtime as well as disabling collection immediately.
       if (started) location.reload();
     }
-    if (!started || choice === 'accepted') settings.focus();
+    if (!started || choice === 'accepted') settings.focus({ preventScroll: true });
   }
 
   settings.hidden = false;

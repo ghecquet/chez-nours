@@ -56,7 +56,7 @@ async function fixture(t, { otpTtlMs = 300_000, otpMaxAttempts = 5, ratePerEmail
 
 test('analytics consent covers booking and guide navigation without leaking private URL details', async t => {
   const { browser, origin } = await fixture(t);
-  const context = await browser.newContext();
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
   const googleRequests = [];
   await context.route('https://www.googletagmanager.com/**', async route => {
     googleRequests.push(route.request().url());
@@ -66,8 +66,14 @@ test('analytics consent covers booking and guide navigation without leaking priv
   await page.goto(`${origin}/?local-demo=1&email=private@example.test#home`);
   await page.locator('#analytics-consent').waitFor({ state: 'visible' });
   assert.equal(googleRequests.length, 0);
+  const scrollBeforeConsent = await page.evaluate(() => {
+    window.scrollTo({ top: 320, behavior: 'instant' });
+    return window.scrollY;
+  });
+  assert.ok(scrollBeforeConsent > 0);
   await page.locator('#analytics-accept').click();
   await page.waitForFunction(() => window.dataLayer?.some(args => args[0] === 'event'));
+  assert.equal(await page.evaluate(() => window.scrollY), scrollBeforeConsent);
   await page.locator('[data-availability-entry]').first().click();
   await page.waitForFunction(() => window.dataLayer?.some(args => args[0] === 'event' && args[2].page_location.endsWith('#availability')));
   const bookingViews = await page.evaluate(() => window.dataLayer.filter(args => args[0] === 'event').map(args => args[2]));
