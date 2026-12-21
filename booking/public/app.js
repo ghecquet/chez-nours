@@ -51,6 +51,7 @@ export const COPY = Object.freeze({
     stayHours: "Arrivée à partir de 16 h · Départ au plus tard à 10 h",
     arrivalAccessTitle: "Accès à l’appartement",
     arrivalSkiLockerTitle: "Casier à skis",
+    arrivalUnlockLink: "Voir les instructions d’ouverture",
     igloohomeCodeLabel: "Code Igloohome",
     buildingEntranceCodeLabel: "Code d’entrée de l’immeuble",
     wifiNetworkLabel: "Réseau Wi-Fi",
@@ -144,6 +145,7 @@ export const COPY = Object.freeze({
     stayHours: "Check-in from 4 pm · Check-out by 10 am",
     arrivalAccessTitle: "Apartment access",
     arrivalSkiLockerTitle: "Ski locker",
+    arrivalUnlockLink: "See the unlocking instructions",
     igloohomeCodeLabel: "Igloohome PIN",
     buildingEntranceCodeLabel: "Building entrance code",
     wifiNetworkLabel: "Wi-Fi network",
@@ -237,6 +239,7 @@ export const COPY = Object.freeze({
     stayHours: "Entrada a partir de las 16:00 · Salida hasta las 10:00",
     arrivalAccessTitle: "Acceso al apartamento",
     arrivalSkiLockerTitle: "Taquilla de esquí",
+    arrivalUnlockLink: "Ver las instrucciones para abrir la caja",
     igloohomeCodeLabel: "Código Igloohome",
     buildingEntranceCodeLabel: "Código del portal",
     wifiNetworkLabel: "Red Wi-Fi",
@@ -1037,6 +1040,12 @@ function browserApp(documentRef, windowRef) {
   }
 
   let stayGuideRequest;
+  const arrivalUnlockInstructions = $("#arrival-unlock-instructions");
+  $("[data-arrival-note-link]").addEventListener("click", event => {
+    event.preventDefault();
+    arrivalUnlockInstructions.focus({ preventScroll: true });
+    arrivalUnlockInstructions.scrollIntoView({ block: "nearest" });
+  });
 
   function renderGuideArrival(details = {}) {
     const section = $("[data-guide-arrival]");
@@ -1053,6 +1062,7 @@ function browserApp(documentRef, windowRef) {
       hasDetails ||= hasValues;
     }
     section.hidden = !hasDetails;
+    arrivalUnlockInstructions.hidden = !details.buildingEntranceCode && !details.igloohomeCode;
   }
 
   async function loadStayGuide() {

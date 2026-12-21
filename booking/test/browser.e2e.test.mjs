@@ -203,6 +203,11 @@ test('a private stay link opens the shared account and downloads its guide', asy
   const wifi = mobileArrival.getByRole('region', { name: 'Wi-Fi' });
   const ski = mobileArrival.getByRole('region', { name: 'Casier à skis' });
   await access.getByText('012345', { exact: true }).waitFor();
+  const unlockLink = access.getByRole('link', { name: 'Voir les instructions d’ouverture' });
+  const arrivalUrl = airbnbPage.url();
+  await unlockLink.click();
+  assert.equal(airbnbPage.url(), arrivalUrl);
+  assert.equal(await airbnbPage.evaluate(() => document.activeElement?.id), 'arrival-unlock-instructions');
   assert.ok(await wifi.getByText('fixture-wifi', { exact: true }).isVisible());
   assert.ok(await ski.getByText('4 rue du Pont-Neuf, Cauterets', { exact: true }).isVisible());
   assert.ok(await mobileArrival.evaluate(section => section.scrollWidth <= section.clientWidth));

@@ -172,7 +172,9 @@ input[aria-invalid="true"] { border-bottom: 2px solid var(--danger); }
 .arrival-flat-address { grid-column: 1 / -1; }
 .arrival-details dt { color: var(--folio-brown); font-size: .82rem; }
 .arrival-details dd { margin: .2rem 0 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.arrival-unlock-help { margin: .35rem 0 0; font-size: .88rem; font-weight: 400; }
+.arrival-note-link { color: inherit; text-decoration: underline; }
+.arrival-unlock-help { margin: .75rem 0 0; font-size: .88rem; }
+.arrival-unlock-help:focus-visible { outline: 2px solid var(--folio-ochre); outline-offset: .2rem; }
 .stay-guide-illustration { display: block; width: 100%; height: auto; margin: 0 0 1.15rem; }
 .stay-guide details { border-top: 1px solid var(--folio-rule); }
 .stay-guide details:last-child { border-bottom: 1px solid var(--folio-rule); }
