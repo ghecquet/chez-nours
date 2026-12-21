@@ -207,7 +207,7 @@ if (enableSmoobuTestCheckout && (!publicOwnerOrigin || !process.env.SMOOBU_READ_
 }
 if (localTunnelPreview && process.env.SMOOBU_READ_ONLY_ENV_FILE) {
   const { SMOOBU_API_KEY: key, SMOOBU_API_SECRET: secret } = parseEnv(readFileSync(process.env.SMOOBU_READ_ONLY_ENV_FILE, 'utf8'));
-  if (guideCredentialsFile) readGuidePin = id => readSmoobuGuidePin({ key, secret }, id);
+  if (guideTemplates) readGuidePin = id => readSmoobuGuidePin({ key, secret }, id);
   smoobuPricing = createSmoobuReadOnlyPricing({ key, secret, depositAddonId, touristTaxEnabled: enableSmoobuGuestCheckout });
   if (enableAirbnbStays) {
     airbnbStays = createAirbnbStays({

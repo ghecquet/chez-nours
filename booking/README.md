@@ -67,33 +67,21 @@ The stay portal generates downloads from the French, English and Spanish PDF
 templates in `server/guide-templates/`. To enable private fields, set
 `CHEZ_NOURS_GUIDE_CREDENTIALS_FILE` to an absolute path outside the web root
 and repository. Store the file with permissions restricted to the booking
-server. Use the Smoobu reservation ID as the key and match the current arrival
-and departure dates. Add the record once the booking is cleared to receive
-access instructions. The values below are examples.
+server. The values below are examples.
 
 ```json
 {
   "wifiPassword": "example-password",
   "skiLockerCode": "0000",
-  "propertyAddress": "Example address",
-  "reservations": {
-    "123456": {
-      "arrival": "2027-01-03",
-      "departure": "2027-01-10"
-    }
-  }
+  "propertyAddress": "Example address"
 }
 ```
 
-For matched bookings, the portal shows the Igloohome PIN and fills the
-downloaded PDF from 16:00 on arrival day until 10:00 on departure day,
-Europe/Paris time. The server reads Smoobu's booking-specific
-`igloohomeLockCode` placeholder using the configured Smoobu API credentials.
-The reservation record can include an optional `igloohomeCode` as a string
-for bookings where Smoobu cannot return the PIN. Update the private record
-if a booking changes and remove it after the stay. The PDF
-remains available to authorized guests before arrival with its fallback
-text. For isolated tests, use synthetic credentials or omit the credentials
+For a valid stay link or an authorized guest account, the portal reads
+Smoobu's booking-specific `igloohomeLockCode` placeholder and generates the
+PDF at download time, including before arrival. If Smoobu has no PIN, the
+PDF says it is unavailable and still includes the other details. For
+isolated tests, use synthetic credentials or omit the credentials
 file and point `SMOOBU_GUIDE_PDF_DIRECTORY` to a directory of static sample
 PDFs. The credentials file setting selects the checked-in templates.
 

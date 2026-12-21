@@ -135,16 +135,13 @@ test('the Airbnb PDF is available before arrival with a valid stay link and is r
   assert.match(logout.headers.get('set-cookie'), /^__Secure-cn_airbnb=; Max-Age=0; Path=\/airbnb\/;/);
 });
 
-test('only the matching active stay gets its Igloohome PIN and a filled guide', async t => {
-  const { booking, stays, writes } = fixture();
+test('a valid stay link gets its Igloohome PIN and filled guide before check-in', async t => {
+  const { booking, stays, writes, setTime } = fixture();
   const directory = await mkdtemp(join(tmpdir(), 'chez-nours-guide-access-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const guideCredentialsFile = join(directory, 'credentials.json');
   await writeFile(guideCredentialsFile, JSON.stringify({
     wifiPassword: 'fixture-wifi', skiLockerCode: '0000', propertyAddress: 'Fixture address',
-    reservations: {
-      100: { arrival: booking.arrival, departure: booking.departure, igloohomeCode: '009999' },
-    },
   }), { mode: 0o600 });
   let placeholderReads = 0;
   let available = true;
@@ -179,13 +176,10 @@ test('only the matching active stay gets its Igloohome PIN and a filled guide', 
   const headers = { Cookie: session.headers.get('set-cookie').split(';')[0] };
   const guide = origin + '/airbnb/guide';
   const download = guide + '/fr.pdf';
+  assert.equal((await fetch(guide)).status, 404);
   assert.equal((await fetch(download)).status, 404);
-  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-15T14:59:00Z') });
-  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
-  const preview = await (await fetch(download, { headers })).arrayBuffer();
   assert.equal(placeholderReads, 0);
 
-  t.mock.timers.setTime(Date.parse('2026-12-15T15:00:00Z'));
   const details = await fetch(guide, { headers });
   assert.equal(details.headers.get('cache-control'), 'no-store');
   const payload = await details.json();
@@ -196,22 +190,24 @@ test('only the matching active stay gets its Igloohome PIN and a filled guide', 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   const filled = await response.arrayBuffer();
-  assert.notDeepEqual(filled, preview);
   const doc = await PDFDocument.load(filled);
   assert.equal(doc.getPageCount(), 11);
   assert.equal(doc.getForm().getFields().length, 0);
   assert.equal(placeholderReads, 2);
 
   available = false;
-  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, '009999');
-  assert.equal(placeholderReads, 3);
+  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
+  const withoutPin = await (await fetch(download, { headers })).arrayBuffer();
+  assert.notDeepEqual(filled, withoutPin);
+  assert.equal(placeholderReads, 4);
 
+  available = true;
   booking.departure = '2026-12-19';
-  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
-  booking.departure = '2026-12-18';
-  t.mock.timers.setTime(Date.parse('2026-12-18T09:00:00Z'));
-  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
+  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, '001234');
+  setTime('2026-12-20T08:00:00Z');
+  assert.equal((await fetch(guide, { headers })).status, 404);
+  setTime('2026-12-14T12:00:00Z');
   booking.type = 'cancellation';
   assert.equal((await fetch(guide, { headers })).status, 404);
-  assert.equal(placeholderReads, 3);
+  assert.equal(placeholderReads, 5);
 });

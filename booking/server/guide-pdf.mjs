@@ -5,11 +5,6 @@ import {
 } from 'pdf-lib';
 import { signedSmoobuRead } from '../services/smoobu/src/signed-read.mjs';
 
-const parisClock = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const RESERVATION_ID = /^[1-9]\d{0,14}$/;
 const PIN = /^\d{4,10}$/;
 const FRENCH_FIELD_STYLES = {
@@ -19,6 +14,7 @@ const FRENCH_FIELD_STYLES = {
   wifiPassword: { font: 'NotoSans-Bold', fallback: StandardFonts.HelveticaBold, size: 10.8 },
 };
 const GEORGIA_STYLE = { font: 'Georgia', fallback: StandardFonts.TimesRoman, size: 10.7 };
+const UNAVAILABLE_PIN = { fr: 'Code indisponible', en: 'PIN unavailable', es: 'Código no disponible' };
 
 export async function readSmoobuGuidePin(credentials, id) {
   if (!RESERVATION_ID.test(id)) return undefined;
@@ -35,36 +31,23 @@ export async function readSmoobuGuidePin(credentials, id) {
   if (codes.length === 1 && typeof codes[0].value === 'string') return codes[0].value.trim();
 }
 
-export async function readGuideCredentials(filename, stay, { readPin, now = new Date() } = {}) {
-  if (!filename || !RESERVATION_ID.test(stay?.id) || !DATE.test(stay.arrival)
-      || !DATE.test(stay.departure) || stay.arrival >= stay.departure) return {};
-  const localTime = parisClock.format(now);
-  if (localTime < `${stay.arrival} 16:00` || localTime >= `${stay.departure} 10:00`) return {};
-
-  let settings;
-  try {
-    settings = JSON.parse(await readFile(filename, 'utf8'));
-  } catch {
-    // Keep the printable guide available when private configuration is missing.
-    return {};
-  }
-  const booking = settings?.reservations?.[stay.id];
-  if (booking?.arrival !== stay.arrival || booking.departure !== stay.departure) return {};
-
+export async function readGuideCredentials(filename, reservationId, readPin) {
+  if (!RESERVATION_ID.test(reservationId)) return {};
+  const [settings, pin] = await Promise.all([
+    filename ? readFile(filename, 'utf8').then(JSON.parse).catch(() => null) : null,
+    readPin ? readPin(reservationId).catch(() => undefined) : undefined,
+  ]);
   const fields = {};
-  // The download remains available if Smoobu cannot supply a PIN.
-  const providerPin = readPin ? await readPin(stay.id).catch(() => undefined) : undefined;
-  const pin = typeof providerPin === 'string' && PIN.test(providerPin) ? providerPin : booking.igloohomeCode;
   if (typeof pin === 'string' && PIN.test(pin)) {
     fields.igloohomeCode = pin;
   }
-  if (typeof settings.wifiPassword === 'string' && /^[!-~]{1,63}$/.test(settings.wifiPassword)) {
+  if (typeof settings?.wifiPassword === 'string' && /^[!-~]{1,63}$/.test(settings.wifiPassword)) {
     fields.wifiPassword = settings.wifiPassword;
   }
-  if (typeof settings.skiLockerCode === 'string' && /^[\d*#]{1,16}$/.test(settings.skiLockerCode)) {
+  if (typeof settings?.skiLockerCode === 'string' && /^[\d*#]{1,16}$/.test(settings.skiLockerCode)) {
     fields.skiLockerCode = settings.skiLockerCode;
   }
-  if (typeof settings.propertyAddress === 'string' && /^[\x20-\x7eÀ-ÖØ-öø-ÿœŒ’–—]{1,150}$/.test(settings.propertyAddress)) {
+  if (typeof settings?.propertyAddress === 'string' && /^[\x20-\x7eÀ-ÖØ-öø-ÿœŒ’–—]{1,150}$/.test(settings.propertyAddress)) {
     fields.propertyAddress = settings.propertyAddress;
   }
   return fields;
@@ -95,7 +78,8 @@ export async function fillGuidePdf(template, locale, fields) {
     }
     const { exact, characters } = fonts.get(style.font);
     const runs = [];
-    for (const character of fields[name] ?? field.getText() ?? '') {
+    const fallbackText = name === 'igloohomeCode' ? UNAVAILABLE_PIN[locale] : field.getText();
+    for (const character of fields[name] ?? fallbackText ?? '') {
       // The booklets embed font subsets. Use a matching-weight fallback only
       // for characters the source booklet did not embed.
       const fontKey = characters.has(character.codePointAt(0)) ? style.font : style.fallback;

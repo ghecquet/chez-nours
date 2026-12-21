@@ -698,7 +698,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
         const token = (request.headers.cookie ?? '').match(/(?:^|;\s*)__Secure-cn_airbnb=([^;]+)/)?.[1];
         const pdf = action.match(/^guide\/(fr|en|es)\.pdf$/);
         const isGuide = action === 'guide' || Boolean(pdf);
-        const stay = await airbnbStays.fromToken(token, { includeIdentity: stayRequests, includeGuideContext: isGuide });
+        const stay = await airbnbStays.fromToken(token, { includeIdentity: stayRequests, includeReservationId: isGuide });
         if (!stay) throw new AuthError('NOT_FOUND', 404);
         if (stayRequests) {
           if (stay.channel !== 'direct') throw new AuthError('NOT_FOUND', 404);
@@ -712,7 +712,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
         }
         if (action === 'reservation') return sendJson(response, 200, stay);
         if (isGuide) {
-          const fields = await readGuideCredentials(guideCredentialsFile, stay.guideContext, { readPin: readGuidePin });
+          const fields = await readGuideCredentials(guideCredentialsFile, stay.reservationId, readGuidePin);
           if (pdf) return await sendGuidePdf(response, guidePdfDirectory, pdf[1], guideTemplates ? fields : null);
           return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory, fields));
         }
@@ -966,9 +966,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
       if (request.method === 'GET' && guestAccessEnabled && (guideRoute || guidePdfRoute)) {
         const id = decodePathSegment((guideRoute ?? guidePdfRoute)[1]);
         const stay = await guestService.reservationProjection(session, id);
-        const fields = await readGuideCredentials(guideCredentialsFile, stay.status === 'CONFIRMED' && {
-          id, arrival: stay.itinerary?.checkIn, departure: stay.itinerary?.checkOut,
-        }, { readPin: readGuidePin });
+        const fields = await readGuideCredentials(guideCredentialsFile, stay.status === 'CONFIRMED' ? id : null, readGuidePin);
         if (guidePdfRoute) {
           return await sendGuidePdf(response, guidePdfDirectory, guidePdfRoute[2], guideTemplates ? fields : null);
         }
