@@ -520,7 +520,7 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
   response.end(request.method === 'HEAD' ? undefined : content);
 }
 
-export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuStripeLive = false, smoobuCancellationWebhookToken = null, airbnbStays = null, airbnbWebhookToken = null, guidePdfDirectory = null, guideTemplates = false, guideCredentialsFile = null, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
+export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuStripeLive = false, smoobuCancellationWebhookToken = null, airbnbStays = null, airbnbWebhookToken = null, guidePdfDirectory = null, guideTemplates = false, guideCredentialsFile = null, readGuidePin, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
   if (!demoMailKey) throw new Error('demoMailKey is required');
   if (!bookingDemoService) throw new Error('bookingDemoService is required');
   if (beds24SyncDb) ensureBeds24SyncSchema(beds24SyncDb);
@@ -712,7 +712,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
         }
         if (action === 'reservation') return sendJson(response, 200, stay);
         if (isGuide) {
-          const fields = await readGuideCredentials(guideCredentialsFile, stay.guideContext);
+          const fields = await readGuideCredentials(guideCredentialsFile, stay.guideContext, { readPin: readGuidePin });
           if (pdf) return await sendGuidePdf(response, guidePdfDirectory, pdf[1], guideTemplates ? fields : null);
           return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory, fields));
         }
@@ -968,7 +968,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
         const stay = await guestService.reservationProjection(session, id);
         const fields = await readGuideCredentials(guideCredentialsFile, stay.status === 'CONFIRMED' && {
           id, arrival: stay.itinerary?.checkIn, departure: stay.itinerary?.checkOut,
-        });
+        }, { readPin: readGuidePin });
         if (guidePdfRoute) {
           return await sendGuidePdf(response, guidePdfDirectory, guidePdfRoute[2], guideTemplates ? fields : null);
         }

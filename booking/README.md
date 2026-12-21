@@ -79,8 +79,7 @@ access instructions. The values below are examples.
   "reservations": {
     "123456": {
       "arrival": "2027-01-03",
-      "departure": "2027-01-10",
-      "igloohomeCode": "001234"
+      "departure": "2027-01-10"
     }
   }
 }
@@ -88,8 +87,11 @@ access instructions. The values below are examples.
 
 For matched bookings, the portal shows the Igloohome PIN and fills the
 downloaded PDF from 16:00 on arrival day until 10:00 on departure day,
-Europe/Paris time. Enter PINs as strings to keep leading zeroes. Update the
-private record if a booking changes and remove it after the stay. The PDF
+Europe/Paris time. The server reads Smoobu's booking-specific
+`igloohomeLockCode` placeholder using the configured Smoobu API credentials.
+The reservation record can include an optional `igloohomeCode` as a string
+for bookings where Smoobu cannot return the PIN. Update the private record
+if a booking changes and remove it after the stay. The PDF
 remains available to authorized guests before arrival with its fallback
 text. For isolated tests, use synthetic credentials or omit the credentials
 file and point `SMOOBU_GUIDE_PDF_DIRECTORY` to a directory of static sample

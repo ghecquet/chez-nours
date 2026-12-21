@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import { createAirbnbStays } from '../server/airbnb-stays.mjs';
 import { createBookingServer } from '../server/app.mjs';
+import { readSmoobuGuidePin } from '../server/guide-pdf.mjs';
 
 const event = { action: 'newReservation', user: 8, data: { id: 100, apartment: { id: 7 } } };
 
@@ -142,15 +143,29 @@ test('only the matching active stay gets its Igloohome PIN and a filled guide', 
   await writeFile(guideCredentialsFile, JSON.stringify({
     wifiPassword: 'fixture-wifi', skiLockerCode: '0000', propertyAddress: 'Fixture address',
     reservations: {
-      100: { arrival: booking.arrival, departure: booking.departure, igloohomeCode: '001234' },
+      100: { arrival: booking.arrival, departure: booking.departure, igloohomeCode: '009999' },
     },
   }), { mode: 0o600 });
+  let placeholderReads = 0;
+  let available = true;
+  const readGuidePin = id => readSmoobuGuidePin({
+    key: 'test', secret: 'test',
+    async fetchImpl(url, options) {
+      assert.equal(url.pathname, '/api/reservations/100/placeholders');
+      assert.equal(options.method, 'GET');
+      placeholderReads++;
+      return Response.json({ placeholders: [
+        { key: 'guestEmail', value: 'fixture@example.com' },
+        { key: 'igloohomeLockCode', value: available ? '001234' : '' },
+      ] });
+    },
+  }, id);
   let origin;
   const server = createBookingServer({
     bookingDemoService: { maxGuests: 4 }, expectedOrigin: () => origin,
     publicDirectory: fileURLToPath(new URL('../public/', import.meta.url)),
     guidePdfDirectory: fileURLToPath(new URL('../server/guide-templates/', import.meta.url)),
-    guideTemplates: true, guideCredentialsFile, demoMailKey: 'fixture', airbnbStays: stays,
+    guideTemplates: true, guideCredentialsFile, readGuidePin, demoMailKey: 'fixture', airbnbStays: stays,
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -168,6 +183,7 @@ test('only the matching active stay gets its Igloohome PIN and a filled guide', 
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-15T14:59:00Z') });
   assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
   const preview = await (await fetch(download, { headers })).arrayBuffer();
+  assert.equal(placeholderReads, 0);
 
   t.mock.timers.setTime(Date.parse('2026-12-15T15:00:00Z'));
   const details = await fetch(guide, { headers });
@@ -175,6 +191,7 @@ test('only the matching active stay gets its Igloohome PIN and a filled guide', 
   const payload = await details.json();
   assert.equal(payload.igloohomeCode, '001234');
   assert.equal(payload.wifiPassword, undefined);
+  assert.equal(payload.guestEmail, undefined);
   const response = await fetch(download, { headers });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -183,6 +200,11 @@ test('only the matching active stay gets its Igloohome PIN and a filled guide', 
   const doc = await PDFDocument.load(filled);
   assert.equal(doc.getPageCount(), 11);
   assert.equal(doc.getForm().getFields().length, 0);
+  assert.equal(placeholderReads, 2);
+
+  available = false;
+  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, '009999');
+  assert.equal(placeholderReads, 3);
 
   booking.departure = '2026-12-19';
   assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
@@ -191,4 +213,5 @@ test('only the matching active stay gets its Igloohome PIN and a filled guide', 
   assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
   booking.type = 'cancellation';
   assert.equal((await fetch(guide, { headers })).status, 404);
+  assert.equal(placeholderReads, 3);
 });

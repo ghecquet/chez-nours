@@ -20,6 +20,7 @@ import {
 import { createBookingServer } from './app.mjs';
 import { namedSite, SITE_ORIGIN } from './site-origins.mjs';
 import { createAirbnbStays } from './airbnb-stays.mjs';
+import { readSmoobuGuidePin } from './guide-pdf.mjs';
 import { createBeds24ReadOnlyClientFromEnv } from '../services/beds24/src/read-only-client.mjs';
 import { createSmoobuReadOnlyPricing } from '../services/smoobu/src/read-only-pricing.mjs';
 import { createSmoobuTestCheckout } from '../services/smoobu/src/test-checkout.mjs';
@@ -141,6 +142,7 @@ let smoobuTestCheckout = null;
 let smoobuGuestCheckout = null;
 let smoobuGuestAccess = null;
 let airbnbStays = null;
+let readGuidePin;
 let airbnbWebhookToken = null;
 let airbnbReconciliation = null;
 let airbnbReconciliationTimer = null;
@@ -205,6 +207,7 @@ if (enableSmoobuTestCheckout && (!publicOwnerOrigin || !process.env.SMOOBU_READ_
 }
 if (localTunnelPreview && process.env.SMOOBU_READ_ONLY_ENV_FILE) {
   const { SMOOBU_API_KEY: key, SMOOBU_API_SECRET: secret } = parseEnv(readFileSync(process.env.SMOOBU_READ_ONLY_ENV_FILE, 'utf8'));
+  if (guideCredentialsFile) readGuidePin = id => readSmoobuGuidePin({ key, secret }, id);
   smoobuPricing = createSmoobuReadOnlyPricing({ key, secret, depositAddonId, touristTaxEnabled: enableSmoobuGuestCheckout });
   if (enableAirbnbStays) {
     airbnbStays = createAirbnbStays({
@@ -466,6 +469,7 @@ const server = createBookingServer({
   guidePdfDirectory,
   guideTemplates,
   guideCredentialsFile,
+  readGuidePin,
   beds24WriteClient: providerWrite,
   beds24WebhookSecret: process.env.BEDS24_WEBHOOK_SECRET || null,
   beds24SyncDb: pgRuntimeEnabled ? null : db,
