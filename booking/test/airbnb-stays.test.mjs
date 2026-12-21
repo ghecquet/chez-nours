@@ -142,6 +142,7 @@ test('a valid stay link gets its Igloohome PIN and filled guide before check-in'
   const guideCredentialsFile = join(directory, 'credentials.json');
   await writeFile(guideCredentialsFile, JSON.stringify({
     wifiPassword: 'fixture-wifi', skiLockerCode: '0000', propertyAddress: 'Fixture address',
+    buildingEntranceCode: 'A0297#',
   }), { mode: 0o600 });
   let placeholderReads = 0;
   let available = true;
@@ -185,6 +186,7 @@ test('a valid stay link gets its Igloohome PIN and filled guide before check-in'
   const payload = await details.json();
   assert.equal(payload.igloohomeCode, '001234');
   assert.equal(payload.wifiPassword, undefined);
+  assert.equal(payload.buildingEntranceCode, undefined);
   assert.equal(payload.guestEmail, undefined);
   const response = await fetch(download, { headers });
   assert.equal(response.status, 200);

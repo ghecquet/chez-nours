@@ -8,12 +8,14 @@ import { signedSmoobuRead } from '../services/smoobu/src/signed-read.mjs';
 const RESERVATION_ID = /^[1-9]\d{0,14}$/;
 const PIN = /^\d{4,10}$/;
 const FRENCH_FIELD_STYLES = {
-  igloohomeCode: { font: 'NotoSans-Regular', fallback: StandardFonts.Helvetica, size: 10.5 },
+  buildingEntranceCode: { font: 'NotoSans-Regular', fallback: StandardFonts.Helvetica, size: 10.5 },
+  igloohomeCode: { font: 'NotoSans-Bold', fallback: StandardFonts.HelveticaBold, size: 10.5 },
   propertyAddress: { font: 'NotoSans-Bold', fallback: StandardFonts.HelveticaBold, size: 10.99 },
   skiLockerCode: { font: 'NotoSans-Bold', fallback: StandardFonts.HelveticaBold, size: 10.8 },
   wifiPassword: { font: 'NotoSans-Bold', fallback: StandardFonts.HelveticaBold, size: 10.8 },
 };
 const GEORGIA_STYLE = { font: 'Georgia', fallback: StandardFonts.TimesRoman, size: 10.7 };
+const GEORGIA_PIN_STYLE = { font: 'Georgia-Bold', fallback: StandardFonts.TimesRomanBold, size: 10.7 };
 const UNAVAILABLE_PIN = { fr: 'Code indisponible', en: 'PIN unavailable', es: 'Código no disponible' };
 
 export async function readSmoobuGuidePin(credentials, id) {
@@ -41,6 +43,10 @@ export async function readGuideCredentials(filename, reservationId, readPin) {
   if (typeof pin === 'string' && PIN.test(pin)) {
     fields.igloohomeCode = pin;
   }
+  const entranceCode = typeof settings?.buildingEntranceCode === 'string' ? settings.buildingEntranceCode.trim() : '';
+  if (/^[A-Za-z0-9*# -]{1,24}$/.test(entranceCode)) {
+    fields.buildingEntranceCode = entranceCode;
+  }
   if (typeof settings?.wifiPassword === 'string' && /^[!-~]{1,63}$/.test(settings.wifiPassword)) {
     fields.wifiPassword = settings.wifiPassword;
   }
@@ -54,10 +60,13 @@ export async function readGuideCredentials(filename, reservationId, readPin) {
 }
 
 function embeddedFontBytes(pdf, fontName) {
-  const [, font] = pdf.context.enumerateIndirectObjects().find(([, object]) =>
-    object instanceof PDFDict
-      && object.get(PDFName.of('BaseFont'))?.decodeText?.().replace(/^[A-Z]{6}\+/, '') === fontName
-      && object.has(PDFName.of('DescendantFonts'))) ?? [];
+  const fonts = pdf.context.enumerateIndirectObjects().map(([, object]) => object).filter(object =>
+    object instanceof PDFDict && object.has(PDFName.of('DescendantFonts')));
+  const baseFont = object => object.get(PDFName.of('BaseFont'))?.decodeText?.();
+  // The Georgia Bold resource added for the PIN contains all digits. The
+  // original Georgia Bold subset was embedded for headings and omits some.
+  const font = fonts.find(object => baseFont(object) === fontName)
+    ?? fonts.find(object => baseFont(object)?.replace(/^[A-Z]{6}\+/, '') === fontName);
   if (!font) throw new Error('GUIDE_TEMPLATE_FONT_NOT_FOUND');
   const descendant = font.lookup(PDFName.of('DescendantFonts'), PDFArray).lookup(0, PDFDict);
   const descriptor = descendant.lookup(PDFName.of('FontDescriptor'), PDFDict);
@@ -71,7 +80,8 @@ export async function fillGuidePdf(template, locale, fields) {
   const fonts = new Map();
   for (const field of form.getFields()) {
     const name = field.getName();
-    const style = locale === 'fr' ? FRENCH_FIELD_STYLES[name] : GEORGIA_STYLE;
+    const style = locale === 'fr' ? FRENCH_FIELD_STYLES[name]
+      : name === 'igloohomeCode' && fields[name] ? GEORGIA_PIN_STYLE : GEORGIA_STYLE;
     if (!fonts.has(style.font)) {
       const exact = await pdf.embedFont(embeddedFontBytes(pdf, style.font), { customName: style.font });
       fonts.set(style.font, { exact, characters: new Set(exact.getCharacterSet()) });

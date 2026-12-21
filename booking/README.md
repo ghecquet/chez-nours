@@ -73,6 +73,7 @@ server. The values below are examples.
 {
   "wifiPassword": "example-password",
   "skiLockerCode": "0000",
+  "buildingEntranceCode": "A0000",
   "propertyAddress": "Example address"
 }
 ```
@@ -80,7 +81,9 @@ server. The values below are examples.
 For a valid stay link or an authorized guest account, the portal reads
 Smoobu's booking-specific `igloohomeLockCode` placeholder and generates the
 PDF at download time, including before arrival. If Smoobu has no PIN, the
-PDF says it is unavailable and still includes the other details. For
+PDF says it is unavailable and still includes the other details. The optional
+`buildingEntranceCode` setting supplies the building entrance separately
+from the Igloohome PIN. For
 isolated tests, use synthetic credentials or omit the credentials
 file and point `SMOOBU_GUIDE_PDF_DIRECTORY` to a directory of static sample
 PDFs. The credentials file setting selects the checked-in templates.
