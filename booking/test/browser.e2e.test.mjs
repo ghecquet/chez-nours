@@ -94,7 +94,7 @@ test('analytics consent covers booking and guide navigation without leaking priv
 });
 
 test('a private stay link opens the shared account and downloads its guide', async (t) => {
-  const stay = { reference: '1234', arrival: '2026-12-15', departure: '2026-12-18', guideAvailable: false, channel: 'direct', totalMinor: 24000 };
+  const stay = { reference: '1234', arrival: '2026-12-15', departure: '2026-12-18', guideAvailable: true, channel: 'direct', totalMinor: 24000 };
   const token = 'browser-fixture-token';
   const requests = [];
   const { browser, origin } = await fixture(t, {
@@ -132,8 +132,12 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(await page.locator('[data-reservation-total]').isVisible(), true);
   await page.getByText('Le duplex et ses équipements').waitFor();
   await page.getByText('Cauterets en toute saison').waitFor();
-  assert.equal(await page.locator('[data-stay-guide-downloads]').isVisible(), false);
+  assert.equal(await page.locator('[data-stay-guide-downloads]').isVisible(), true);
   assert.equal(page.url(), origin + '/mon-sejour/');
+  const link = page.getByRole('link', { name: 'Français (PDF)' });
+  const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
+  assert.match(download.suggestedFilename(), /\.pdf$/);
+  assert.equal(readFileSync(await download.path(), 'utf8'), '%PDF-private-fixture');
   for (const [kind, message] of [
     ['MODIFICATION', 'Peut-on décaler l’arrivée ?'],
     ['CANCELLATION', 'Je souhaite annuler ma réservation.'],
@@ -143,12 +147,6 @@ test('a private stay link opens the shared account and downloads its guide', asy
     await page.locator('[data-stay-request-submit]').click();
     await page.locator('[data-stay-requests-list]').getByText(message).waitFor();
   }
-  stay.guideAvailable = true;
-  await page.reload();
-  const link = page.getByRole('link', { name: 'Français (PDF)' });
-  const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
-  assert.match(download.suggestedFilename(), /\.pdf$/);
-  assert.equal(readFileSync(await download.path(), 'utf8'), '%PDF-private-fixture');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await page.waitForURL(origin + '/#home');
   await page.goto(origin + '/mon-sejour/');

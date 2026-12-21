@@ -20,7 +20,7 @@ import { ensureBeds24SyncSchema, persistBeds24ReservationSync, readBeds24SyncSta
 import { projectOwnerCalendar } from '../services/beds24/src/owner-calendar.mjs';
 import { listChannelCommands } from '../services/identity/src/channel-command-store.mjs';
 import { buildBeds24InfoCodePlan, mapBeds24WebhookToCommunicationEvent } from '../services/beds24/src/communication-orchestrator.mjs';
-import { isStayGuideAvailable, stayGuide } from './stay-guide.mjs';
+import { stayGuide } from './stay-guide.mjs';
 import { BOOKING_TERMS, bookingTermsHtml } from './booking-terms.mjs';
 
 const MAX_BODY = 16 * 1024;
@@ -403,10 +403,10 @@ async function sendGuidePdf(response, directory, locale) {
   response.end(body);
 }
 
-function stayGuidePayload(locale, pdfDirectory, pdfAvailable) {
+function stayGuidePayload(locale, pdfDirectory) {
   return {
     sections: stayGuide[Object.hasOwn(stayGuide, locale) ? locale : 'fr'],
-    ...(pdfDirectory ? (pdfAvailable ? { pdfLocales: Object.keys(GUIDE_PDF) } : { pdfPending: true }) : {}),
+    ...(pdfDirectory ? { pdfLocales: Object.keys(GUIDE_PDF) } : {}),
   };
 }
 
@@ -707,10 +707,10 @@ export function createBookingServer({ service, postgresGuestService = null, post
         }
         if (action === 'reservation') return sendJson(response, 200, stay);
         if (action === 'guide') {
-          return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory, stay.guideAvailable));
+          return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory));
         }
         const pdf = action.match(/^guide\/(fr|en|es)\.pdf$/);
-        if (pdf && stay.guideAvailable) return await sendGuidePdf(response, guidePdfDirectory, pdf[1]);
+        if (pdf) return await sendGuidePdf(response, guidePdfDirectory, pdf[1]);
         throw new AuthError('NOT_FOUND', 404);
       }
 
@@ -958,14 +958,12 @@ export function createBookingServer({ service, postgresGuestService = null, post
       if (UNSAFE.has(request.method)) await guestService.assertCsrf(session, request.headers['x-csrf-token']);
       const guideRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/guide$/);
       if (request.method === 'GET' && guestAccessEnabled && guideRoute) {
-        const { itinerary } = await guestService.reservationProjection(session, decodePathSegment(guideRoute[1]));
-        const pdfAvailable = isStayGuideAvailable(itinerary?.checkIn, itinerary?.checkOut);
-        return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory, pdfAvailable));
+        await guestService.reservationProjection(session, decodePathSegment(guideRoute[1]));
+        return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory));
       }
       const guidePdfRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/guide\/(fr|en|es)\.pdf$/);
       if (request.method === 'GET' && guestAccessEnabled && guidePdfRoute) {
-        const { itinerary } = await guestService.reservationProjection(session, decodePathSegment(guidePdfRoute[1]));
-        if (!isStayGuideAvailable(itinerary?.checkIn, itinerary?.checkOut)) throw new AuthError('NOT_FOUND', 404);
+        await guestService.reservationProjection(session, decodePathSegment(guidePdfRoute[1]));
         return await sendGuidePdf(response, guidePdfDirectory, guidePdfRoute[2]);
       }
       const stayRequestRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/requests$/);

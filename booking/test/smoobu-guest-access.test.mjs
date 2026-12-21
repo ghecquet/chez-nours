@@ -197,7 +197,7 @@ test('the welcome guide and requests are available only for an authenticated gue
   const guidePdfDirectory = await mkdtemp(join(tmpdir(), 'chez-nours-account-guide-'));
   t.after(() => rm(guidePdfDirectory, { recursive: true, force: true }));
   await writeFile(join(guidePdfDirectory, 'fr.pdf'), '%PDF-private-fixture');
-  const clock = t.mock.method(Date, 'now', () => Date.parse('2027-01-03T06:59:00Z'));
+  t.mock.method(Date, 'now', () => Date.parse('2027-01-02T12:00:00Z'));
   const saved = [];
   const postgresGuestService = new PostgresGuestService({
     guestAccess: access, reservations: {},
@@ -250,7 +250,7 @@ test('the welcome guide and requests are available only for an authenticated gue
     expectedOrigin: () => origin, demoMailKey: 'fixture-key', guidePdfDirectory,
     airbnbStays: {
       async fromToken(token, { includeIdentity } = {}) {
-        if (token === 'airbnb-token') return { reference: 'HMAIRBNB', guideAvailable: false };
+        if (token === 'airbnb-token') return { reference: 'HMAIRBNB', guideAvailable: true };
         if (token !== 'direct-token' || current.get(100)?.type === 'cancellation') return null;
         return { reference: '100', channel: 'direct', ...(includeIdentity ? { reservationId: '100', email: booking.email } : {}) };
       },
@@ -266,22 +266,15 @@ test('the welcome guide and requests are available only for an authenticated gue
   const response = await guide(100, headers);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  const { sections, pdfPending, pdfLocales } = await response.json();
-  assert.equal(pdfPending, true);
-  assert.equal(pdfLocales, undefined);
+  const { sections, pdfLocales } = await response.json();
+  assert.deepEqual(pdfLocales, ['fr', 'en', 'es']);
   const pdf = (id, headers) => fetch(origin + '/api/v1/me/reservations/' + id + '/guide/fr.pdf', { headers });
   assert.equal((await pdf(100)).status, 401);
-  assert.equal((await pdf(100, headers)).status, 404);
-  clock.mock.mockImplementation(() => Date.parse('2027-01-03T07:00:00Z'));
-  assert.deepEqual((await (await guide(100, headers)).json()).pdfLocales, ['fr', 'en', 'es']);
   assert.equal((await pdf(107, headers)).status, 404);
   const download = await pdf(100, headers);
   assert.equal(download.status, 200);
   assert.equal(download.headers.get('cache-control'), 'no-store');
   assert.equal(await download.text(), '%PDF-private-fixture');
-  clock.mock.mockImplementation(() => Date.parse('2027-01-09T23:00:00Z'));
-  assert.equal((await pdf(100, headers)).status, 404);
-  clock.mock.restore();
   assert.equal(sections[0].title, 'The duplex and its amenities');
   assert.equal(sections[0].groups[0][0], 'Downstairs');
   assert.equal(sections.find(section => section.id === 'departure').groups[1].length, 6);
@@ -328,6 +321,7 @@ test('the welcome guide and requests are available only for an authenticated gue
   assert.deepEqual(linkedHistory, emailHistory);
   current.set(100, { ...booking, type: 'cancellation' });
   assert.equal((await guide(100, headers)).status, 404);
+  assert.equal((await pdf(100, headers)).status, 404);
   assert.equal((await requests(100)).status, 404);
   assert.equal((await linkedRequests(privateHeaders)).status, 404);
 });

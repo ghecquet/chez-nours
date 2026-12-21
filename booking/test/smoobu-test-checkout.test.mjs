@@ -337,7 +337,7 @@ test('Smoobu staging checkout requires a key, recovers one booking after a lost 
   const opened = await openStay();
   assert.equal(opened.status, 200);
   assert.deepEqual(await opened.json(), {
-    reference: String(confirmed.bookingId), arrival: checkIn, departure: checkOut, guideAvailable: false, channel: 'direct', totalMinor: 24000,
+    reference: String(confirmed.bookingId), arrival: checkIn, departure: checkOut, guideAvailable: true, channel: 'direct', totalMinor: 24000,
   });
   assert.equal((await stayLinksService.fromToken(token, { includeIdentity: true })).email, 'visitor@example.test');
   booking.email = 'changed@example.test';

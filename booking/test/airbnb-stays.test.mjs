@@ -12,7 +12,7 @@ import { createBookingServer } from '../server/app.mjs';
 const event = { action: 'newReservation', user: 8, data: { id: 100, apartment: { id: 7 } } };
 
 function fixture() {
-  let now = Date.parse('2026-12-15T06:59:00Z');
+  let now = Date.parse('2026-12-14T12:00:00Z');
   const booking = {
     id: 100, apartment: { id: 7 }, channel: { name: 'Airbnb' },
     type: 'reservation', 'is-blocked-booking': false,
@@ -66,8 +66,6 @@ test('Smoobu webhook and reconciliation set one booking-specific link, with cano
   const count = reads.length;
   assert.equal(await stays.fromToken(token.replace(/^100/, '101')), null);
   assert.equal(reads.length, count);
-  assert.equal((await stays.fromToken(token)).guideAvailable, false);
-  setTime('2026-12-15T07:00:00Z');
   assert.deepEqual(await stays.fromToken(token), {
     reference: 'HMTEST1234', arrival: '2026-12-15', departure: '2026-12-18', guideAvailable: true,
   });
@@ -86,8 +84,8 @@ test('Smoobu webhook and reconciliation set one booking-specific link, with cano
   assert.equal(await stays.fromToken(currentToken), null);
 });
 
-test('the Airbnb PDF route rejects public requests and revokes a cancelled stay', async t => {
-  const { booking, stays, writes, setTime } = fixture();
+test('the Airbnb PDF is available before arrival with a valid stay link and is revoked on cancellation', async t => {
+  const { booking, stays, writes } = fixture();
   const directory = await mkdtemp(join(tmpdir(), 'chez-nours-guide-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'fr.pdf'), '%PDF-private-fixture');
@@ -120,8 +118,8 @@ test('the Airbnb PDF route rejects public requests and revokes a cancelled stay'
   const cookie = session.headers.get('set-cookie');
   assert.match(cookie, /HttpOnly; Secure; SameSite=Lax/);
   const headers = { Cookie: cookie.split(';')[0] };
-  assert.equal((await fetch(guide, { headers })).status, 404);
-  setTime('2026-12-15T07:00:00Z');
+  const guideDetails = await fetch(origin + '/airbnb/guide?locale=fr', { headers });
+  assert.deepEqual((await guideDetails.json()).pdfLocales, ['fr', 'en', 'es']);
   const response = await fetch(guide, { headers });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');

@@ -1,7 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { SMOOBU_CHECKOUT_MARKER } from '../services/smoobu/src/guest-access.mjs';
 import { signedSmoobuRequest } from '../services/smoobu/src/signed-read.mjs';
-import { isStayGuideAvailable } from './stay-guide.mjs';
 
 const STAY_LINK_PLACEHOLDER = 'stayLink';
 // Keep the signing context stable so links already sent to guests still work.
@@ -47,7 +46,6 @@ export function createAirbnbStays({ key, secret, linkSecret, pricing, origin, di
     const dates = {
       arrival: row.arrival,
       departure: row.departure,
-      guideAvailable: isStayGuideAvailable(row.arrival, row.departure, time),
     };
     if (/^airbnb$/i.test(row.channel?.name ?? '')) {
       if (typeof row['reference-id'] !== 'string' || !row['reference-id'].trim()
@@ -131,9 +129,9 @@ export function createAirbnbStays({ key, secret, linkSecret, pricing, origin, di
       const { apartmentId } = await pricing.readIdentity();
       const stay = await readStay(id, apartmentId);
       if (!stay || !sameSignature(bookingTag(stay), tag)) return null;
-      const { id: reservationId, email, reference, arrival, departure, guideAvailable, channel, totalMinor } = stay;
+      const { id: reservationId, email, reference, arrival, departure, channel, totalMinor } = stay;
       return {
-        reference, arrival, departure, guideAvailable, ...(channel ? { channel } : {}),
+        reference, arrival, departure, guideAvailable: true, ...(channel ? { channel } : {}),
         ...(Number.isSafeInteger(totalMinor) && totalMinor > 0 ? { totalMinor } : {}),
         ...(includeIdentity && channel === 'direct' ? { reservationId, email } : {}),
       };

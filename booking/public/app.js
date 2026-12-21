@@ -47,7 +47,7 @@ export const COPY = Object.freeze({
     stayRequestSmoobuSent: "Votre hôte a reçu votre demande dans la conversation de la réservation.", stayRequestSmoobuReview: "L’envoi à votre hôte reste à vérifier. Vous pouvez faire le suivi à contact@chez-nours.com.", stayRequestAlreadyOpen: "Cette demande est déjà enregistrée pour cette réservation.",
     cancellationAccept: "Confirmer l’annulation", cancellationPrompt: "Confirmer l’annulation de cette réservation ?", cancellationOffer: "Remboursement proposé : {amount}.", cancellationRefundPending: "Remboursement à traiter : {amount}.", cancellationConfirmed: "Réservation {id} annulée.", cancellationReview: "L’annulation de la réservation {id} est en cours de vérification.", cancellationEmailReview: "L’envoi de l’e-mail de confirmation reste à vérifier.", cancellationHistoryTitle: "Historique des annulations",
     stayGuideTitle: "Livret d’accueil", stayGuideLoading: "Chargement du livret…", stayGuideUnavailable: "Le livret est temporairement indisponible.",
-    airbnbReference: "Référence Airbnb", privateGuideWaiting: "Le livret sera accessible le jour de votre arrivée à partir de 8 h, heure de Paris.", privateStayLinkRequired: "Ouvrez le lien privé reçu avec votre réservation. Si le lien a expiré, contactez votre hôte.",
+    airbnbReference: "Référence Airbnb", privateStayLinkRequired: "Ouvrez le lien privé reçu avec votre réservation. Si le lien a expiré, contactez votre hôte.",
     manageAirbnbStay: "Demander une modification ou une annulation sur Airbnb",
     stayGuideLivingAlt: "Illustration du livret représentant le salon de Chez Nours.", stayGuideWinterAlt: "Illustration du livret montrant un ours en écharpe dans un village enneigé.",
     "galleryTitle": "Le duplex en photos",
@@ -126,7 +126,7 @@ export const COPY = Object.freeze({
     stayRequestSmoobuSent: "Your host received your request in the booking conversation.", stayRequestSmoobuReview: "Delivery to your host is still unverified. For an update, contact contact@chez-nours.com.", stayRequestAlreadyOpen: "This request has already been saved for this booking.",
     cancellationAccept: "Confirm cancellation", cancellationPrompt: "Cancel this booking?", cancellationOffer: "Proposed refund: {amount}.", cancellationRefundPending: "Refund pending: {amount}.", cancellationConfirmed: "Booking {id} cancelled.", cancellationReview: "Cancellation of booking {id} is being checked.", cancellationEmailReview: "Email delivery still needs to be checked.", cancellationHistoryTitle: "Cancellation history",
     stayGuideTitle: "Welcome guide", stayGuideLoading: "Loading the guide…", stayGuideUnavailable: "The guide is temporarily unavailable.",
-    airbnbReference: "Airbnb reference", privateGuideWaiting: "The guide will be available from 8 am Paris time on your arrival day.", privateStayLinkRequired: "Open the private link you received with your booking. If the link has expired, contact your host.",
+    airbnbReference: "Airbnb reference", privateStayLinkRequired: "Open the private link you received with your booking. If the link has expired, contact your host.",
     manageAirbnbStay: "Request a change or cancellation on Airbnb",
     stayGuideLivingAlt: "Welcome booklet illustration of the Chez Nours living room.", stayGuideWinterAlt: "Welcome booklet illustration of a bear in a scarf in a snowy village.",
     "galleryTitle": "The duplex in photos",
@@ -205,7 +205,7 @@ export const COPY = Object.freeze({
     stayRequestSmoobuSent: "Tu anfitrión recibió la solicitud en la conversación de la reserva.", stayRequestSmoobuReview: "El envío al anfitrión sigue pendiente de verificación. Para más información, escribe a contact@chez-nours.com.", stayRequestAlreadyOpen: "Esta solicitud ya está registrada para esta reserva.",
     cancellationAccept: "Confirmar la cancelación", cancellationPrompt: "¿Desea cancelar esta reserva?", cancellationOffer: "Reembolso propuesto: {amount}.", cancellationRefundPending: "Reembolso pendiente: {amount}.", cancellationConfirmed: "Reserva {id} cancelada.", cancellationReview: "Se está verificando la cancelación de la reserva {id}.", cancellationEmailReview: "Queda por verificar el envío del correo.", cancellationHistoryTitle: "Historial de cancelaciones",
     stayGuideTitle: "Guía de bienvenida", stayGuideLoading: "Cargando la guía…", stayGuideUnavailable: "La guía no está disponible temporalmente.",
-    airbnbReference: "Referencia de Airbnb", privateGuideWaiting: "La guía estará disponible el día de tu llegada a partir de las 8:00, hora de París.", privateStayLinkRequired: "Abre el enlace privado de tu conversación de Airbnb. Si el enlace ha caducado, contacta con tu anfitrión a través de Airbnb.",
+    airbnbReference: "Referencia de Airbnb", privateStayLinkRequired: "Abre el enlace privado de tu conversación de Airbnb. Si el enlace ha caducado, contacta con tu anfitrión a través de Airbnb.",
     manageAirbnbStay: "Solicitar un cambio o una cancelación en Airbnb",
     stayGuideLivingAlt: "Ilustración del salón de Chez Nours en la guía.", stayGuideWinterAlt: "Ilustración de la guía con un oso con bufanda en un pueblo nevado.",
     "galleryTitle": "El dúplex en fotos",
@@ -1029,7 +1029,7 @@ function browserApp(documentRef, windowRef) {
       const guideRoute = stayLinkPath
         ? `${stayLinkPath}guide?locale=${state.locale}`
         : API_ROUTES.stayGuide(state.reservation.id, state.locale);
-      const { sections, pdfLocales = [], pdfPending } = await apiJson(guideRoute, { signal: request.signal });
+      const { sections, pdfLocales = [] } = await apiJson(guideRoute, { signal: request.signal });
       if (request.signal.aborted) return;
       renderGuideDownloads(pdfLocales, locale => stayLinkPath
         ? `${stayLinkPath}guide/${locale}.pdf`
@@ -1072,7 +1072,7 @@ function browserApp(documentRef, windowRef) {
         }
         content.append(section);
       }
-      status.textContent = pdfPending ? t("privateGuideWaiting") : "";
+      status.textContent = "";
     } catch {
       if (!request.signal.aborted) status.textContent = t("stayGuideUnavailable");
     }
