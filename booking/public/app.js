@@ -1062,7 +1062,7 @@ function browserApp(documentRef, windowRef) {
       hasDetails ||= hasValues;
     }
     section.hidden = !hasDetails;
-    arrivalUnlockInstructions.hidden = !details.buildingEntranceCode && !details.igloohomeCode;
+    arrivalUnlockInstructions.hidden = !details.igloohomeCode;
   }
 
   async function loadStayGuide() {
