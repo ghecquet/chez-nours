@@ -48,6 +48,8 @@ export const COPY = Object.freeze({
     cancellationAccept: "Confirmer l’annulation", cancellationPrompt: "Confirmer l’annulation de cette réservation ?", cancellationOffer: "Remboursement proposé : {amount}.", cancellationRefundPending: "Remboursement à traiter : {amount}.", cancellationConfirmed: "Réservation {id} annulée.", cancellationReview: "L’annulation de la réservation {id} est en cours de vérification.", cancellationEmailReview: "L’envoi de l’e-mail de confirmation reste à vérifier.", cancellationHistoryTitle: "Historique des annulations",
     stayGuideTitle: "Livret d’accueil", stayGuideLoading: "Chargement du livret…", stayGuideUnavailable: "Le livret est temporairement indisponible.",
     stayHours: "Arrivée à partir de 16 h · Départ au plus tard à 10 h",
+    igloohomeCodeLabel: "Code Igloohome",
+    igloohomeInstructions: "Saisissez le code, puis appuyez sur l’icône de cadenas pour déverrouiller la boîte à clés.",
     airbnbReference: "Référence Airbnb", privateStayLinkRequired: "Ouvrez le lien privé reçu avec votre réservation. Si le lien a expiré, contactez votre hôte.",
     manageAirbnbStay: "Demander une modification ou une annulation sur Airbnb",
     stayGuideLivingAlt: "Illustration du livret représentant le salon de Chez Nours.", stayGuideWinterAlt: "Illustration du livret montrant un ours en écharpe dans un village enneigé.",
@@ -128,6 +130,8 @@ export const COPY = Object.freeze({
     cancellationAccept: "Confirm cancellation", cancellationPrompt: "Cancel this booking?", cancellationOffer: "Proposed refund: {amount}.", cancellationRefundPending: "Refund pending: {amount}.", cancellationConfirmed: "Booking {id} cancelled.", cancellationReview: "Cancellation of booking {id} is being checked.", cancellationEmailReview: "Email delivery still needs to be checked.", cancellationHistoryTitle: "Cancellation history",
     stayGuideTitle: "Welcome guide", stayGuideLoading: "Loading the guide…", stayGuideUnavailable: "The guide is temporarily unavailable.",
     stayHours: "Check-in from 4 pm · Check-out by 10 am",
+    igloohomeCodeLabel: "Igloohome PIN",
+    igloohomeInstructions: "Enter the PIN, then press the lock icon to unlock the key box.",
     airbnbReference: "Airbnb reference", privateStayLinkRequired: "Open the private link you received with your booking. If the link has expired, contact your host.",
     manageAirbnbStay: "Request a change or cancellation on Airbnb",
     stayGuideLivingAlt: "Welcome booklet illustration of the Chez Nours living room.", stayGuideWinterAlt: "Welcome booklet illustration of a bear in a scarf in a snowy village.",
@@ -208,6 +212,8 @@ export const COPY = Object.freeze({
     cancellationAccept: "Confirmar la cancelación", cancellationPrompt: "¿Desea cancelar esta reserva?", cancellationOffer: "Reembolso propuesto: {amount}.", cancellationRefundPending: "Reembolso pendiente: {amount}.", cancellationConfirmed: "Reserva {id} cancelada.", cancellationReview: "Se está verificando la cancelación de la reserva {id}.", cancellationEmailReview: "Queda por verificar el envío del correo.", cancellationHistoryTitle: "Historial de cancelaciones",
     stayGuideTitle: "Guía de bienvenida", stayGuideLoading: "Cargando la guía…", stayGuideUnavailable: "La guía no está disponible temporalmente.",
     stayHours: "Entrada a partir de las 16:00 · Salida hasta las 10:00",
+    igloohomeCodeLabel: "Código Igloohome",
+    igloohomeInstructions: "Introduce el código y pulsa el icono del candado para abrir la caja de llaves.",
     airbnbReference: "Referencia de Airbnb", privateStayLinkRequired: "Abre el enlace privado de tu conversación de Airbnb. Si el enlace ha caducado, contacta con tu anfitrión a través de Airbnb.",
     manageAirbnbStay: "Solicitar un cambio o una cancelación en Airbnb",
     stayGuideLivingAlt: "Ilustración del salón de Chez Nours en la guía.", stayGuideWinterAlt: "Ilustración de la guía con un oso con bufanda en un pueblo nevado.",
@@ -999,6 +1005,11 @@ function browserApp(documentRef, windowRef) {
 
   let stayGuideRequest;
 
+  function renderGuideArrival(code = "") {
+    $("[data-guide-arrival]").hidden = !code;
+    $("[data-igloohome-code]").textContent = code;
+  }
+
   function renderGuideDownloads(locales, urlForLocale) {
     const downloads = $('[data-stay-guide-downloads]');
     const pdfLabels = { fr: 'Français', en: 'English', es: 'Español' };
@@ -1026,14 +1037,16 @@ function browserApp(documentRef, windowRef) {
     guide.hidden = false;
     const expanded = [...content.querySelectorAll("details[open]")].map(section => section.dataset.guideSection);
     content.replaceChildren();
+    renderGuideArrival();
     renderGuideDownloads([]);
     status.textContent = t("stayGuideLoading");
     try {
       const guideRoute = stayLinkPath
         ? `${stayLinkPath}guide?locale=${state.locale}`
         : API_ROUTES.stayGuide(state.reservation.id, state.locale);
-      const { sections, pdfLocales = [] } = await apiJson(guideRoute, { signal: request.signal });
+      const { sections, pdfLocales = [], igloohomeCode } = await apiJson(guideRoute, { signal: request.signal });
       if (request.signal.aborted) return;
+      renderGuideArrival(igloohomeCode);
       renderGuideDownloads(pdfLocales, locale => stayLinkPath
         ? `${stayLinkPath}guide/${locale}.pdf`
         : `/api/v1/me/reservations/${encodeURIComponent(state.reservation.id)}/guide/${locale}.pdf`);
@@ -2889,6 +2902,8 @@ function browserApp(documentRef, windowRef) {
       accountReservations = [];
       accountCancellations = [];
       customerWelcome = null;
+      stayGuideRequest?.abort();
+      renderGuideArrival();
       state = transition(state, { type: "LOGOUT" });
       setAuthStage("email");
       showScreen("home");
@@ -2899,6 +2914,8 @@ function browserApp(documentRef, windowRef) {
         accountReservations = [];
         accountCancellations = [];
         customerWelcome = null;
+        stayGuideRequest?.abort();
+        renderGuideArrival();
         state = transition(state, { type: "LOGOUT" });
         setAuthStage("email");
         showScreen("signin");

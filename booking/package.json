@@ -27,6 +27,7 @@
     "@playwright/test": "^1.58.0"
   },
   "dependencies": {
+    "pdf-lib": "1.17.1",
     "pg": "^8.13.1",
     "stripe": "23.1.0"
   }

@@ -63,18 +63,45 @@ private URL before enabling delivery. The immediate Booking notification can
 run before the field is available. Links already issued remain valid.
 The website checkout uses the configured `SMOOBU_DIRECT_CHANNEL_ID`.
 
-For the guest welcome booklets, provision `fr.pdf`, `en.pdf` and `es.pdf` in
-a private directory outside the web root and set `SMOOBU_GUIDE_PDF_DIRECTORY`
-to its absolute path. The local guest copies are in the ignored
-`server/.tmp/guest-guide-pdfs` directory. For isolated tests with sample
-documents, use the default `server/.tmp/staging-guide-pdfs` directory. Start the
-named staging launcher with `SMOOBU_AIRBNB_STAYS=true` and an isolated Smoobu
-account. The signed API key needs booking reads and booking-placeholder writes.
+The stay portal generates downloads from the French, English and Spanish PDF
+templates in `server/guide-templates/`. To enable private fields, set
+`CHEZ_NOURS_GUIDE_CREDENTIALS_FILE` to an absolute path outside the web root
+and repository. Store the file with permissions restricted to the booking
+server. Use the Smoobu reservation ID as the key and match the current arrival
+and departure dates. Add the record once the booking is cleared to receive
+access instructions. The values below are examples.
+
+```json
+{
+  "wifiPassword": "example-password",
+  "skiLockerCode": "0000",
+  "propertyAddress": "Example address",
+  "reservations": {
+    "123456": {
+      "arrival": "2027-01-03",
+      "departure": "2027-01-10",
+      "igloohomeCode": "001234"
+    }
+  }
+}
+```
+
+For matched bookings, the portal shows the Igloohome PIN and fills the
+downloaded PDF from 16:00 on arrival day until 10:00 on departure day,
+Europe/Paris time. Enter PINs as strings to keep leading zeroes. Update the
+private record if a booking changes and remove it after the stay. The PDF
+remains available to authorized guests before arrival with its fallback
+text. For isolated tests, use synthetic credentials or omit the credentials
+file and point `SMOOBU_GUIDE_PDF_DIRECTORY` to a directory of static sample
+PDFs. The credentials file setting selects the checked-in templates.
+
+Start the named staging launcher with `SMOOBU_AIRBNB_STAYS=true` and an
+isolated Smoobu account. The signed API key needs booking reads and
+booking-placeholder writes.
 `node scripts/register-smoobu-cancellation-webhook.mjs airbnb` probes the
 receiver before registering it. Verify placeholder rendering and link delivery
 with a controlled booking before adding it to a guest-facing arrival message.
-Production needs a persistent HTTPS backend, stable managed secrets and
-private PDF storage outside the static Pages deployment.
+Production needs a persistent HTTPS backend and stable managed secrets.
 
 Direct-booking modification and cancellation requests from **Mon séjour** arrive as incoming messages in the Smoobu booking conversation. The app checks that the message appears there before reporting delivery. Enable **Manage Account → Notification Preferences → Incoming Message → Email** to receive Smoobu alerts. For a cancellation, reply in the conversation to agree on the refund amount, including zero. After the guest agrees, use **Cancel** on the booking in Smoobu and confirm the cancellation from the same conversation. Process any agreed refund in Stripe. If delivery is uncertain, check the conversation before sending manually.
 
@@ -102,7 +129,7 @@ Set `SMOOBU_LIVE_CHECKOUT=true`, `SMOOBU_GUEST_CHECKOUT=true`, `SMOOBU_TEST_CHEC
 
 Register `https://chez-nours.com/api/v1/webhooks/stripe` in Stripe for `checkout.session.completed` and `checkout.session.expired` snapshot events, or their `v1.`-prefixed thin notifications. Snapshot destinations use API version `2026-10-28.endive`. Thin notifications are signature-checked before the app retrieves the related Checkout Session through the pinned Stripe API. The notification's URL is never followed. Completed payments are verified against the canonical session, amount, currency, metadata and expanded PaymentIntent before marking a Smoobu reservation paid. API retries preserve the attempt's idempotency key. A missing creation response is reconciled through Stripe before retrying.
 
-Supply Smoobu credentials through `SMOOBU_READ_ONLY_ENV_FILE`. Configure the direct channel ID and deposit add-on ID through private environment variables. Enable `SMOOBU_GUEST_OTP=true` for direct guest access and `SMOOBU_AIRBNB_STAYS=true` with `SMOOBU_GUIDE_PDF_DIRECTORY` pointing to the three private translated guides. Direct paid bookings publish their `stayLink` through the same guest portal.
+Supply Smoobu credentials through `SMOOBU_READ_ONLY_ENV_FILE`. Configure the direct channel ID and deposit add-on ID through private environment variables. Enable `SMOOBU_GUEST_OTP=true` for direct guest access and `SMOOBU_AIRBNB_STAYS=true` for signed stay links. Direct paid bookings publish their `stayLink` through the same guest portal.
 
 Only one environment should publish Airbnb links. Enable `SMOOBU_AIRBNB_PUBLISH_LINKS=true` on production after verifying the public portal, and register the Smoobu Airbnb and cancellation callbacks for the main hostname. Staging's publisher must be disabled before this switch.
 

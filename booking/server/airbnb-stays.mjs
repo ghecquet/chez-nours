@@ -121,7 +121,7 @@ export function createAirbnbStays({ key, secret, linkSecret, pricing, origin, di
       if (stay?.channel !== 'direct' || stay.marker !== marker || stay.emailHash !== guestEmailHash) return null;
       return (await saveLink(stay)).url;
     },
-    async fromToken(value, { includeIdentity = false } = {}) {
+    async fromToken(value, { includeIdentity = false, includeGuideContext = false } = {}) {
       const parts = typeof value === 'string' && value.match(TOKEN);
       if (!parts) return null;
       const [, payload, id, tag, signature] = parts;
@@ -134,6 +134,7 @@ export function createAirbnbStays({ key, secret, linkSecret, pricing, origin, di
         reference, arrival, departure, guideAvailable: true, ...(channel ? { channel } : {}),
         ...(Number.isSafeInteger(totalMinor) && totalMinor > 0 ? { totalMinor } : {}),
         ...(includeIdentity && channel === 'direct' ? { reservationId, email } : {}),
+        ...(includeGuideContext ? { guideContext: { id: reservationId, arrival, departure } } : {}),
       };
     },
     async ingest(event) {

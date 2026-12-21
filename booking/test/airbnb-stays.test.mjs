@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { PDFDocument } from 'pdf-lib';
 import { createAirbnbStays } from '../server/airbnb-stays.mjs';
 import { createBookingServer } from '../server/app.mjs';
 
@@ -131,4 +132,63 @@ test('the Airbnb PDF is available before arrival with a valid stay link and is r
   const logout = await fetch(origin + '/airbnb/logout', { method: 'POST', headers: { Origin: origin } });
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get('set-cookie'), /^__Secure-cn_airbnb=; Max-Age=0; Path=\/airbnb\/;/);
+});
+
+test('only the matching active stay gets its Igloohome PIN and a filled guide', async t => {
+  const { booking, stays, writes } = fixture();
+  const directory = await mkdtemp(join(tmpdir(), 'chez-nours-guide-access-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const guideCredentialsFile = join(directory, 'credentials.json');
+  await writeFile(guideCredentialsFile, JSON.stringify({
+    wifiPassword: 'fixture-wifi', skiLockerCode: '0000', propertyAddress: 'Fixture address',
+    reservations: {
+      100: { arrival: booking.arrival, departure: booking.departure, igloohomeCode: '001234' },
+    },
+  }), { mode: 0o600 });
+  let origin;
+  const server = createBookingServer({
+    bookingDemoService: { maxGuests: 4 }, expectedOrigin: () => origin,
+    publicDirectory: fileURLToPath(new URL('../public/', import.meta.url)),
+    guidePdfDirectory: fileURLToPath(new URL('../server/guide-templates/', import.meta.url)),
+    guideTemplates: true, guideCredentialsFile, demoMailKey: 'fixture', airbnbStays: stays,
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  origin = 'http://127.0.0.1:' + server.address().port;
+  await stays.ingest(event);
+  const token = new URL(writes[0].defaultValue).hash.slice(1);
+  const session = await fetch(origin + '/airbnb/session', {
+    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ token }),
+  });
+  assert.equal(session.status, 200);
+  const headers = { Cookie: session.headers.get('set-cookie').split(';')[0] };
+  const guide = origin + '/airbnb/guide';
+  const download = guide + '/fr.pdf';
+  assert.equal((await fetch(download)).status, 404);
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-15T14:59:00Z') });
+  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
+  const preview = await (await fetch(download, { headers })).arrayBuffer();
+
+  t.mock.timers.setTime(Date.parse('2026-12-15T15:00:00Z'));
+  const details = await fetch(guide, { headers });
+  assert.equal(details.headers.get('cache-control'), 'no-store');
+  const payload = await details.json();
+  assert.equal(payload.igloohomeCode, '001234');
+  assert.equal(payload.wifiPassword, undefined);
+  const response = await fetch(download, { headers });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  const filled = await response.arrayBuffer();
+  assert.notDeepEqual(filled, preview);
+  const doc = await PDFDocument.load(filled);
+  assert.equal(doc.getPageCount(), 11);
+  assert.equal(doc.getForm().getFields().length, 0);
+
+  booking.departure = '2026-12-19';
+  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
+  booking.departure = '2026-12-18';
+  t.mock.timers.setTime(Date.parse('2026-12-18T09:00:00Z'));
+  assert.equal((await (await fetch(guide, { headers })).json()).igloohomeCode, undefined);
+  booking.type = 'cancellation';
+  assert.equal((await fetch(guide, { headers })).status, 404);
 });

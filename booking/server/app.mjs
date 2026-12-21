@@ -21,6 +21,7 @@ import { projectOwnerCalendar } from '../services/beds24/src/owner-calendar.mjs'
 import { listChannelCommands } from '../services/identity/src/channel-command-store.mjs';
 import { buildBeds24InfoCodePlan, mapBeds24WebhookToCommunicationEvent } from '../services/beds24/src/communication-orchestrator.mjs';
 import { stayGuide } from './stay-guide.mjs';
+import { fillGuidePdf, readGuideCredentials } from './guide-pdf.mjs';
 import { BOOKING_TERMS, bookingTermsHtml } from './booking-terms.mjs';
 
 const MAX_BODY = 16 * 1024;
@@ -388,12 +389,13 @@ function sendHtmlAttachment(response, status, html, filename) {
   response.end(body);
 }
 
-async function sendGuidePdf(response, directory, locale) {
+async function sendGuidePdf(response, directory, locale, fields) {
   if (!directory || !Object.hasOwn(GUIDE_PDF, locale)) throw new AuthError('NOT_FOUND', 404);
-  const body = await readFile(resolve(directory, locale + '.pdf')).catch(error => {
+  const source = await readFile(resolve(directory, locale + '.pdf')).catch(error => {
     if (error.code === 'ENOENT') throw new AuthError('NOT_FOUND', 404);
     throw error;
   });
+  const body = fields ? await fillGuidePdf(source, locale, fields) : source;
   response.writeHead(200, {
     ...securityHeaders({ noStore: true }),
     'Content-Type': 'application/pdf',
@@ -403,10 +405,11 @@ async function sendGuidePdf(response, directory, locale) {
   response.end(body);
 }
 
-function stayGuidePayload(locale, pdfDirectory) {
+function stayGuidePayload(locale, pdfDirectory, { igloohomeCode } = {}) {
   return {
     sections: stayGuide[Object.hasOwn(stayGuide, locale) ? locale : 'fr'],
     ...(pdfDirectory ? { pdfLocales: Object.keys(GUIDE_PDF) } : {}),
+    ...(igloohomeCode ? { igloohomeCode } : {}),
   };
 }
 
@@ -517,7 +520,7 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
   response.end(request.method === 'HEAD' ? undefined : content);
 }
 
-export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuStripeLive = false, smoobuCancellationWebhookToken = null, airbnbStays = null, airbnbWebhookToken = null, guidePdfDirectory = null, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
+export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuStripeLive = false, smoobuCancellationWebhookToken = null, airbnbStays = null, airbnbWebhookToken = null, guidePdfDirectory = null, guideTemplates = false, guideCredentialsFile = null, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
   if (!demoMailKey) throw new Error('demoMailKey is required');
   if (!bookingDemoService) throw new Error('bookingDemoService is required');
   if (beds24SyncDb) ensureBeds24SyncSchema(beds24SyncDb);
@@ -693,7 +696,9 @@ export function createBookingServer({ service, postgresGuestService = null, post
         const stayRequests = guestAccessEnabled && action === 'requests' && ['GET', 'POST'].includes(request.method);
         if (request.method !== 'GET' && !stayRequests) throw new AuthError('NOT_FOUND', 404);
         const token = (request.headers.cookie ?? '').match(/(?:^|;\s*)__Secure-cn_airbnb=([^;]+)/)?.[1];
-        const stay = await airbnbStays.fromToken(token, { includeIdentity: stayRequests });
+        const pdf = action.match(/^guide\/(fr|en|es)\.pdf$/);
+        const isGuide = action === 'guide' || Boolean(pdf);
+        const stay = await airbnbStays.fromToken(token, { includeIdentity: stayRequests, includeGuideContext: isGuide });
         if (!stay) throw new AuthError('NOT_FOUND', 404);
         if (stayRequests) {
           if (stay.channel !== 'direct') throw new AuthError('NOT_FOUND', 404);
@@ -706,11 +711,11 @@ export function createBookingServer({ service, postgresGuestService = null, post
           return sendJson(response, 200, await postgresGuestService.customerStayRequestsProjection(identity, stay.reservationId));
         }
         if (action === 'reservation') return sendJson(response, 200, stay);
-        if (action === 'guide') {
-          return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory));
+        if (isGuide) {
+          const fields = await readGuideCredentials(guideCredentialsFile, stay.guideContext);
+          if (pdf) return await sendGuidePdf(response, guidePdfDirectory, pdf[1], guideTemplates ? fields : null);
+          return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory, fields));
         }
-        const pdf = action.match(/^guide\/(fr|en|es)\.pdf$/);
-        if (pdf) return await sendGuidePdf(response, guidePdfDirectory, pdf[1]);
         throw new AuthError('NOT_FOUND', 404);
       }
 
@@ -957,14 +962,17 @@ export function createBookingServer({ service, postgresGuestService = null, post
       const session = await guestService.authenticate(readSessionCookie(request.headers.cookie));
       if (UNSAFE.has(request.method)) await guestService.assertCsrf(session, request.headers['x-csrf-token']);
       const guideRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/guide$/);
-      if (request.method === 'GET' && guestAccessEnabled && guideRoute) {
-        await guestService.reservationProjection(session, decodePathSegment(guideRoute[1]));
-        return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory));
-      }
       const guidePdfRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/guide\/(fr|en|es)\.pdf$/);
-      if (request.method === 'GET' && guestAccessEnabled && guidePdfRoute) {
-        await guestService.reservationProjection(session, decodePathSegment(guidePdfRoute[1]));
-        return await sendGuidePdf(response, guidePdfDirectory, guidePdfRoute[2]);
+      if (request.method === 'GET' && guestAccessEnabled && (guideRoute || guidePdfRoute)) {
+        const id = decodePathSegment((guideRoute ?? guidePdfRoute)[1]);
+        const stay = await guestService.reservationProjection(session, id);
+        const fields = await readGuideCredentials(guideCredentialsFile, stay.status === 'CONFIRMED' && {
+          id, arrival: stay.itinerary?.checkIn, departure: stay.itinerary?.checkOut,
+        });
+        if (guidePdfRoute) {
+          return await sendGuidePdf(response, guidePdfDirectory, guidePdfRoute[2], guideTemplates ? fields : null);
+        }
+        return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory, fields));
       }
       const stayRequestRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/requests$/);
       const acceptCancellationRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/requests\/([0-9a-f-]{36})\/accept$/i);

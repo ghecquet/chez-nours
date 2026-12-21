@@ -181,10 +181,12 @@ const enableAirbnbStays = process.env.SMOOBU_AIRBNB_STAYS === 'true';
 const directChannelId = Number(process.env.SMOOBU_DIRECT_CHANNEL_ID);
 const providerStateDirectory = process.env.SMOOBU_STATE_DIRECTORY ?? resolve(serverDirectory, '.tmp');
 const manageAirbnbLinks = (process.env.SMOOBU_AIRBNB_PUBLISH_LINKS ?? String(!canonicalSitePreview)) === 'true';
-const privateGuideDirectory = process.env.SMOOBU_GUIDE_PDF_DIRECTORY
-  ?? (canonicalSitePreview ? null : resolve(providerStateDirectory, 'staging-guide-pdfs'));
-const guidePdfDirectory = privateGuideDirectory && ['fr', 'en', 'es'].every(locale => existsSync(resolve(privateGuideDirectory, locale + '.pdf')))
-  ? privateGuideDirectory : null;
+const guideCredentialsFile = process.env.CHEZ_NOURS_GUIDE_CREDENTIALS_FILE || null;
+const privateGuideDirectory = process.env.SMOOBU_GUIDE_PDF_DIRECTORY;
+const guideTemplates = Boolean(guideCredentialsFile || !privateGuideDirectory);
+const configuredGuideDirectory = guideTemplates ? resolve(serverDirectory, 'guide-templates') : privateGuideDirectory;
+const guidePdfDirectory = ['fr', 'en', 'es'].every(locale => existsSync(resolve(configuredGuideDirectory, locale + '.pdf')))
+  ? configuredGuideDirectory : null;
 if (enableAirbnbStays && (!publicOwnerOrigin || !process.env.SMOOBU_READ_ONLY_ENV_FILE || !guidePdfDirectory)) {
   throw new Error('Airbnb guest access requires a named HTTPS tunnel, Smoobu credentials and all three private guides');
 }
@@ -462,6 +464,8 @@ const server = createBookingServer({
   airbnbStays,
   airbnbWebhookToken,
   guidePdfDirectory,
+  guideTemplates,
+  guideCredentialsFile,
   beds24WriteClient: providerWrite,
   beds24WebhookSecret: process.env.BEDS24_WEBHOOK_SECRET || null,
   beds24SyncDb: pgRuntimeEnabled ? null : db,
