@@ -47,6 +47,7 @@ export const COPY = Object.freeze({
     stayRequestSmoobuSent: "Votre hôte a reçu votre demande dans la conversation de la réservation.", stayRequestSmoobuReview: "L’envoi à votre hôte reste à vérifier. Vous pouvez faire le suivi à contact@chez-nours.com.", stayRequestAlreadyOpen: "Cette demande est déjà enregistrée pour cette réservation.",
     cancellationAccept: "Confirmer l’annulation", cancellationPrompt: "Confirmer l’annulation de cette réservation ?", cancellationOffer: "Remboursement proposé : {amount}.", cancellationRefundPending: "Remboursement à traiter : {amount}.", cancellationConfirmed: "Réservation {id} annulée.", cancellationReview: "L’annulation de la réservation {id} est en cours de vérification.", cancellationEmailReview: "L’envoi de l’e-mail de confirmation reste à vérifier.", cancellationHistoryTitle: "Historique des annulations",
     stayGuideTitle: "Livret d’accueil", stayGuideLoading: "Chargement du livret…", stayGuideUnavailable: "Le livret est temporairement indisponible.",
+    stayGuideDownload: "Téléchargez votre livret d'accueil personnalisé.",
     stayHours: "Arrivée à partir de 16 h · Départ au plus tard à 10 h",
     igloohomeCodeLabel: "Code Igloohome",
     igloohomeInstructions: "Saisissez le code, puis appuyez sur l’icône de cadenas pour déverrouiller la boîte à clés.",
@@ -129,6 +130,7 @@ export const COPY = Object.freeze({
     stayRequestSmoobuSent: "Your host received your request in the booking conversation.", stayRequestSmoobuReview: "Delivery to your host is still unverified. For an update, contact contact@chez-nours.com.", stayRequestAlreadyOpen: "This request has already been saved for this booking.",
     cancellationAccept: "Confirm cancellation", cancellationPrompt: "Cancel this booking?", cancellationOffer: "Proposed refund: {amount}.", cancellationRefundPending: "Refund pending: {amount}.", cancellationConfirmed: "Booking {id} cancelled.", cancellationReview: "Cancellation of booking {id} is being checked.", cancellationEmailReview: "Email delivery still needs to be checked.", cancellationHistoryTitle: "Cancellation history",
     stayGuideTitle: "Welcome guide", stayGuideLoading: "Loading the guide…", stayGuideUnavailable: "The guide is temporarily unavailable.",
+    stayGuideDownload: "Download your personalized welcome guide.",
     stayHours: "Check-in from 4 pm · Check-out by 10 am",
     igloohomeCodeLabel: "Igloohome PIN",
     igloohomeInstructions: "Enter the PIN, then press the lock icon to unlock the key box.",
@@ -211,6 +213,7 @@ export const COPY = Object.freeze({
     stayRequestSmoobuSent: "Tu anfitrión recibió la solicitud en la conversación de la reserva.", stayRequestSmoobuReview: "El envío al anfitrión sigue pendiente de verificación. Para más información, escribe a contact@chez-nours.com.", stayRequestAlreadyOpen: "Esta solicitud ya está registrada para esta reserva.",
     cancellationAccept: "Confirmar la cancelación", cancellationPrompt: "¿Desea cancelar esta reserva?", cancellationOffer: "Reembolso propuesto: {amount}.", cancellationRefundPending: "Reembolso pendiente: {amount}.", cancellationConfirmed: "Reserva {id} cancelada.", cancellationReview: "Se está verificando la cancelación de la reserva {id}.", cancellationEmailReview: "Queda por verificar el envío del correo.", cancellationHistoryTitle: "Historial de cancelaciones",
     stayGuideTitle: "Guía de bienvenida", stayGuideLoading: "Cargando la guía…", stayGuideUnavailable: "La guía no está disponible temporalmente.",
+    stayGuideDownload: "Descarga tu guía de bienvenida personalizada.",
     stayHours: "Entrada a partir de las 16:00 · Salida hasta las 10:00",
     igloohomeCodeLabel: "Código Igloohome",
     igloohomeInstructions: "Introduce el código y pulsa el icono del candado para abrir la caja de llaves.",
@@ -1033,13 +1036,11 @@ function browserApp(documentRef, windowRef) {
       if (request.signal.aborted) return;
       renderGuideArrival(igloohomeCode);
       if (pdfLocales.includes(locale)) {
-        const pdfLabels = { fr: 'Français', en: 'English', es: 'Español' };
         const link = downloads.querySelector('a');
         link.href = stayLinkPath
           ? `${stayLinkPath}guide/${locale}.pdf`
           : `/api/v1/me/reservations/${encodeURIComponent(state.reservation.id)}/guide/${locale}.pdf`;
         link.lang = locale;
-        link.textContent = pdfLabels[locale] + ' (PDF)';
         downloads.hidden = false;
       }
       for (const { id, title, groups } of sections) {
