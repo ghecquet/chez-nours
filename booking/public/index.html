@@ -473,8 +473,14 @@
               <p data-i18n="stayHours">Arrivée à partir de 16 h · Départ au plus tard à 10 h</p>
               <section data-guide-arrival aria-labelledby="guide-arrival-title" hidden>
                 <h4 id="guide-arrival-title" data-i18n="arrivalDetailsTitle">Informations d’arrivée</h4>
-                <p><span data-i18n="igloohomeCodeLabel">Code Igloohome</span> <strong data-igloohome-code></strong></p>
-                <p data-i18n="igloohomeInstructions">Saisissez le code, puis appuyez sur l’icône de cadenas pour déverrouiller la boîte à clés.</p>
+                <dl class="stay-details guide-arrival-details">
+                  <div hidden><dt data-i18n="buildingEntranceCodeLabel">Code d’entrée de l’immeuble</dt><dd data-arrival-detail="buildingEntranceCode"></dd></div>
+                  <div hidden><dt data-i18n="igloohomeCodeLabel">Code Igloohome</dt><dd data-arrival-detail="igloohomeCode"></dd></div>
+                  <div hidden><dt data-i18n="wifiNetworkLabel">Réseau Wi-Fi</dt><dd data-arrival-detail="wifiNetwork"></dd></div>
+                  <div hidden><dt data-i18n="wifiPasswordLabel">Mot de passe Wi-Fi</dt><dd data-arrival-detail="wifiPassword"></dd></div>
+                  <div hidden><dt data-i18n="skiLockerCodeLabel">Code du casier à skis</dt><dd data-arrival-detail="skiLockerCode"></dd></div>
+                </dl>
+                <p data-igloohome-instructions data-i18n="igloohomeInstructions">Saisissez le code, puis appuyez sur l’icône de cadenas pour déverrouiller la boîte à clés.</p>
               </section>
               <img class="stay-guide-illustration" src="/assets/stay-guide/living-room.webp" width="1040" height="557"
                 alt="Illustration du livret représentant le salon de Chez Nours." data-i18n-alt="stayGuideLivingAlt" loading="lazy" decoding="async" />

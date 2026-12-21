@@ -17,7 +17,7 @@ const identity = resolve(repo, 'booking/services/identity');
 const seed = JSON.parse(readFileSync(resolve(identity, 'fixtures/seed.json'), 'utf8'));
 
 async function fixture(t, { otpTtlMs = 300_000, otpMaxAttempts = 5, ratePerEmail = 3, stripeTestBookingService = null,
-  smoobuPricing, smoobuGuestCheckout, airbnbStays, postgresGuestService,
+  smoobuPricing, smoobuGuestCheckout, airbnbStays, postgresGuestService, guideCredentials,
   ownerPassword = 'browser-test-owner-password', ownerTotpSecret = 'bTFicm93c2VyLW93bmVyLXNlY3JldA' } = {}) {
   const dir = mkdtempSync(resolve(tmpdir(), 'chez-nours-browser-'));
   const db = openDatabase(resolve(dir, 'identity.sqlite'), resolve(identity, 'migrations'));
@@ -31,11 +31,13 @@ async function fixture(t, { otpTtlMs = 300_000, otpMaxAttempts = 5, ratePerEmail
   const mailKey = 'browser-test-capability';
   const bookingDemoService = new BookingDemoService({ db, now: () => clock.value });
   if (airbnbStays) writeFileSync(resolve(dir, 'fr.pdf'), '%PDF-private-fixture');
+  const guideCredentialsFile = guideCredentials ? resolve(dir, 'guide-credentials.json') : undefined;
+  if (guideCredentialsFile) writeFileSync(guideCredentialsFile, JSON.stringify(guideCredentials), { mode: 0o600 });
   let origin;
   const server = createBookingServer({
     service, bookingDemoService, stripeTestBookingService, mailSink: sink, expectedOrigin: () => origin, demoMailKey: mailKey,
     smoobuPricing, smoobuGuestCheckout,
-    airbnbStays, postgresGuestService, guidePdfDirectory: airbnbStays ? dir : undefined,
+    airbnbStays, postgresGuestService, guidePdfDirectory: airbnbStays ? dir : undefined, guideCredentialsFile,
     ownerOrigin: () => origin?.replace('127.0.0.1', 'owner.chez-nours.localhost'),
     publicDirectory: resolve(import.meta.dirname, '../public'),
   });
@@ -104,12 +106,20 @@ test('a private stay link opens the shared account and downloads its guide', asy
   const token = 'browser-fixture-token';
   const requests = [];
   const { browser, origin } = await fixture(t, {
+    guideCredentials: { buildingEntranceCode: 'A0297#', wifiPassword: 'fixture-wifi', skiLockerCode: '0000' },
     airbnbStays: {
-      async fromToken(supplied, { includeIdentity } = {}) {
+      async fromToken(supplied, { includeIdentity, includeReservationId } = {}) {
         if (supplied === 'airbnb-contact-fixture') {
-          return { reference: 'HMFIXTURE', arrival: stay.arrival, departure: stay.departure, guideAvailable: true };
+          return {
+            reference: 'HMFIXTURE', arrival: stay.arrival, departure: stay.departure, guideAvailable: true,
+            ...(includeReservationId ? { reservationId: '5678' } : {}),
+          };
         }
-        return supplied === token ? { ...stay, ...(includeIdentity ? { reservationId: stay.reference, email: 'guest@example.test' } : {}) } : null;
+        if (supplied !== token) return null;
+        return {
+          ...stay, ...(includeIdentity || includeReservationId ? { reservationId: stay.reference } : {}),
+          ...(includeIdentity ? { email: 'guest@example.test' } : {}),
+        };
       },
     },
     smoobuGuestCheckout: {},
@@ -142,6 +152,11 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(await page.locator('[data-airbnb-stay-requests]').isVisible(), false);
   await page.getByText('Le duplex et ses équipements').waitFor();
   await page.getByText('Cauterets en toute saison').waitFor();
+  const arrival = page.getByRole('region', { name: 'Informations d’arrivée' });
+  for (const value of ['A0297#', 'Les Fauvettes', 'fixture-wifi', '0000']) {
+    assert.ok(await arrival.getByText(value, { exact: true }).isVisible());
+  }
+  assert.equal(await arrival.getByText('Code Igloohome', { exact: true }).isVisible(), false);
   assert.equal(await page.locator('[data-stay-guide-downloads]').isVisible(), true);
   const links = page.locator('[data-stay-guide-downloads]').getByRole('link');
   assert.equal(await links.count(), 1);
@@ -174,6 +189,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   await page.goto(origin + '/mon-sejour/');
   await page.locator('[data-private-stay-status]').waitFor({ state: 'visible' });
   assert.equal(await page.locator('[data-reservation]').isVisible(), false);
+  assert.equal(await page.getByText('fixture-wifi', { exact: true }).count(), 0);
   const airbnbPage = await browser.newPage({ locale: 'fr-FR' });
   await airbnbPage.goto(origin + '/mon-sejour/#airbnb-contact-fixture');
   const airbnbContact = airbnbPage.locator('[data-airbnb-stay-requests]');
@@ -181,6 +197,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(await airbnbContact.innerText(), 'Une question ? Contactez-nous via la messagerie Airbnb ou contact@chez-nours.com');
   assert.equal(await airbnbContact.getByRole('link', { name: 'messagerie Airbnb' }).getAttribute('href'), 'https://www.airbnb.com/trips');
   assert.equal(await airbnbContact.getByRole('link', { name: 'contact@chez-nours.com' }).getAttribute('href'), 'mailto:contact@chez-nours.com');
+  await airbnbPage.getByRole('region', { name: 'Informations d’arrivée' }).getByText('fixture-wifi', { exact: true }).waitFor();
   assert.equal(await airbnbPage.locator('[data-stay-request-form]').isVisible(), false);
 });
 

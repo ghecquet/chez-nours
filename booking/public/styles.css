@@ -161,6 +161,8 @@ input[aria-invalid="true"] { border-bottom: 2px solid var(--danger); }
 .stay-guide > h3, .stay-requests > h3 { margin: 0 0 1rem; font: 500 clamp(1.9rem, 4vw, 2.6rem)/1.1 var(--display); }
 .stay-guide > h3::after, .stay-requests > h3::after { display: block; width: 2.5rem; height: 1px; margin-top: .65rem; background: var(--folio-ochre); content: ""; }
 .stay-guide [data-stay-guide-status]:empty { display: none; }
+.stay-details.guide-arrival-details { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin: .75rem 0; }
+.guide-arrival-details dd { overflow-wrap: anywhere; }
 .stay-guide-illustration { display: block; width: 100%; height: auto; margin: 0 0 1.15rem; }
 .stay-guide details { border-top: 1px solid var(--folio-rule); }
 .stay-guide details:last-child { border-bottom: 1px solid var(--folio-rule); }

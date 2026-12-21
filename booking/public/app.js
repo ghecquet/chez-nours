@@ -50,6 +50,10 @@ export const COPY = Object.freeze({
     stayGuideDownload: "Téléchargez votre livret d'accueil personnalisé.",
     stayHours: "Arrivée à partir de 16 h · Départ au plus tard à 10 h",
     igloohomeCodeLabel: "Code Igloohome",
+    buildingEntranceCodeLabel: "Code d’entrée de l’immeuble",
+    wifiNetworkLabel: "Réseau Wi-Fi",
+    wifiPasswordLabel: "Mot de passe Wi-Fi",
+    skiLockerCodeLabel: "Code du casier à skis",
     igloohomeInstructions: "Saisissez le code, puis appuyez sur l’icône de cadenas pour déverrouiller la boîte à clés.",
     airbnbReference: "Référence Airbnb", privateStayLinkRequired: "Ouvrez le lien privé reçu avec votre réservation. Si le lien a expiré, contactez votre hôte.",
     airbnbContactIntro: "Une question ? Contactez-nous via la",
@@ -135,6 +139,10 @@ export const COPY = Object.freeze({
     stayGuideDownload: "Download your personalized welcome guide.",
     stayHours: "Check-in from 4 pm · Check-out by 10 am",
     igloohomeCodeLabel: "Igloohome PIN",
+    buildingEntranceCodeLabel: "Building entrance code",
+    wifiNetworkLabel: "Wi-Fi network",
+    wifiPasswordLabel: "Wi-Fi password",
+    skiLockerCodeLabel: "Ski locker code",
     igloohomeInstructions: "Enter the PIN, then press the lock icon to unlock the key box.",
     airbnbReference: "Airbnb reference", privateStayLinkRequired: "Open the private link you received with your booking. If the link has expired, contact your host.",
     airbnbContactIntro: "Questions? Contact us via",
@@ -220,6 +228,10 @@ export const COPY = Object.freeze({
     stayGuideDownload: "Descarga tu guía de bienvenida personalizada.",
     stayHours: "Entrada a partir de las 16:00 · Salida hasta las 10:00",
     igloohomeCodeLabel: "Código Igloohome",
+    buildingEntranceCodeLabel: "Código del portal",
+    wifiNetworkLabel: "Red Wi-Fi",
+    wifiPasswordLabel: "Contraseña Wi-Fi",
+    skiLockerCodeLabel: "Código de la taquilla de esquí",
     igloohomeInstructions: "Introduce el código y pulsa el icono del candado para abrir la caja de llaves.",
     airbnbReference: "Referencia de Airbnb", privateStayLinkRequired: "Abre el enlace privado de tu conversación de Airbnb. Si el enlace ha caducado, contacta con tu anfitrión a través de Airbnb.",
     airbnbContactIntro: "¿Alguna pregunta? Contáctanos a través de la",
@@ -1014,9 +1026,17 @@ function browserApp(documentRef, windowRef) {
 
   let stayGuideRequest;
 
-  function renderGuideArrival(code = "") {
-    $("[data-guide-arrival]").hidden = !code;
-    $("[data-igloohome-code]").textContent = code;
+  function renderGuideArrival(details = {}) {
+    const section = $("[data-guide-arrival]");
+    let hasDetails = false;
+    for (const field of section.querySelectorAll("[data-arrival-detail]")) {
+      const value = details[field.dataset.arrivalDetail] ?? "";
+      field.textContent = value;
+      field.parentElement.hidden = !value;
+      hasDetails ||= Boolean(value);
+    }
+    section.hidden = !hasDetails;
+    $("[data-igloohome-instructions]").hidden = !details.igloohomeCode;
   }
 
   async function loadStayGuide() {
@@ -1038,9 +1058,9 @@ function browserApp(documentRef, windowRef) {
       const guideRoute = stayLinkPath
         ? `${stayLinkPath}guide?locale=${locale}`
         : API_ROUTES.stayGuide(state.reservation.id, locale);
-      const { sections, pdfLocales = [], igloohomeCode } = await apiJson(guideRoute, { signal: request.signal });
+      const { sections, pdfLocales = [], ...arrivalDetails } = await apiJson(guideRoute, { signal: request.signal });
       if (request.signal.aborted) return;
-      renderGuideArrival(igloohomeCode);
+      renderGuideArrival(arrivalDetails);
       if (pdfLocales.includes(locale)) {
         const link = downloads.querySelector('a');
         link.href = stayLinkPath

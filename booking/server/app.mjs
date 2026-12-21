@@ -405,11 +405,14 @@ async function sendGuidePdf(response, directory, locale, fields) {
   response.end(body);
 }
 
-function stayGuidePayload(locale, pdfDirectory, { igloohomeCode } = {}) {
+function stayGuidePayload(locale, pdfDirectory, { igloohomeCode, buildingEntranceCode, wifiPassword, skiLockerCode } = {}) {
   return {
     sections: stayGuide[Object.hasOwn(stayGuide, locale) ? locale : 'fr'],
     ...(pdfDirectory ? { pdfLocales: Object.keys(GUIDE_PDF) } : {}),
     ...(igloohomeCode ? { igloohomeCode } : {}),
+    ...(buildingEntranceCode ? { buildingEntranceCode } : {}),
+    ...(wifiPassword ? { wifiNetwork: 'Les Fauvettes', wifiPassword } : {}),
+    ...(skiLockerCode ? { skiLockerCode } : {}),
   };
 }
 

@@ -185,8 +185,11 @@ test('a valid stay link gets its Igloohome PIN and filled guide before check-in'
   assert.equal(details.headers.get('cache-control'), 'no-store');
   const payload = await details.json();
   assert.equal(payload.igloohomeCode, '001234');
-  assert.equal(payload.wifiPassword, undefined);
-  assert.equal(payload.buildingEntranceCode, undefined);
+  assert.equal(payload.wifiNetwork, 'Les Fauvettes');
+  assert.equal(payload.wifiPassword, 'fixture-wifi');
+  assert.equal(payload.buildingEntranceCode, 'A0297#');
+  assert.equal(payload.skiLockerCode, '0000');
+  assert.equal(payload.propertyAddress, undefined);
   assert.equal(payload.guestEmail, undefined);
   const response = await fetch(download, { headers });
   assert.equal(response.status, 200);
