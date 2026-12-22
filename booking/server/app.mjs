@@ -716,7 +716,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
           return sendJson(response, 200, await postgresGuestService.customerStayRequestsProjection(identity, stay.reservationId));
         }
         if (action === 'reservation') return sendJson(response, 200, stay);
-        if (action === 'weather') return sendJson(response, 200, { days: await readStayForecast?.() ?? null });
+        if (action === 'weather') return sendJson(response, 200, { days: await readStayForecast?.({ arrival: stay.arrival }) ?? null });
         if (isGuide) {
           const fields = await readGuideCredentials(guideCredentialsFile, stay.reservationId, readGuidePin);
           if (pdf) return await sendGuidePdf(response, guidePdfDirectory, pdf[1], guideTemplates ? fields : null);
@@ -973,7 +973,9 @@ export function createBookingServer({ service, postgresGuestService = null, post
       if (request.method === 'GET' && guestAccessEnabled && (guideRoute || guidePdfRoute || weatherRoute)) {
         const id = decodePathSegment((guideRoute ?? guidePdfRoute ?? weatherRoute)[1]);
         const stay = await guestService.reservationProjection(session, id);
-        if (weatherRoute) return sendJson(response, 200, { days: await readStayForecast?.() ?? null });
+        if (weatherRoute) {
+          return sendJson(response, 200, { days: await readStayForecast?.({ arrival: stay.itinerary?.checkIn }) ?? null });
+        }
         const fields = await readGuideCredentials(guideCredentialsFile, stay.status === 'CONFIRMED' ? id : null, readGuidePin);
         if (guidePdfRoute) {
           return await sendGuidePdf(response, guidePdfDirectory, guidePdfRoute[2], guideTemplates ? fields : null);

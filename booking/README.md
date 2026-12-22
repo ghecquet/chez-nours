@@ -96,12 +96,16 @@ receiver before registering it. Verify placeholder rendering and link delivery
 with a controlled booking before adding it to a guest-facing arrival message.
 Production needs a persistent HTTPS backend and stable managed secrets.
 
-Set `METEOBLUE_API_KEY` in the private booking service environment to enable
-the native Cauterets forecast in **Mon séjour**. The server requests the
-`basic-day` forecast for the village and caches it for four hours. The guest
-portal displays the forecast days that overlap the booking. It also links to
-Meteoblue when forecast data is unavailable or the stay is outside the forecast
-window. The Meteoblue request contains only the village location and API settings.
+Set `METEOBLUE_API_KEY_FILE` to a private file containing the key on one line,
+or set `METEOBLUE_API_KEY` in the private booking service environment. Set
+`METEOBLUE_CACHE_FILE` to a writable path in persistent private storage to keep
+the request limit across restarts. **Mon séjour** requests a shared
+`basic-day` forecast for Cauterets at most once per Paris calendar day on
+success. A failed request can retry once after an hour. On arrival day, the
+first weather request uses that day's forecast. Guests continue to see the
+arrival-day forecast while it covers the current day. The guest portal displays
+forecast dates that overlap the booking and links to Meteoblue for more detail.
+The Meteoblue request contains only the village location and API settings.
 
 Direct-booking modification and cancellation requests from **Mon séjour** arrive as incoming messages in the Smoobu booking conversation. The app checks that the message appears there before reporting delivery. Enable **Manage Account → Notification Preferences → Incoming Message → Email** to receive Smoobu alerts. For a cancellation, reply in the conversation to agree on the refund amount, including zero. After the guest agrees, use **Cancel** on the booking in Smoobu and confirm the cancellation from the same conversation. Process any agreed refund in Stripe. If delivery is uncertain, check the conversation before sending manually.
 

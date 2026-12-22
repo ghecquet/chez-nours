@@ -56,7 +56,10 @@ const tunnelSite = localTunnelPreview ? namedSite(publicOrigin) : null;
 const publicOwnerOrigin = tunnelSite?.ownerOrigin ?? null;
 const canonicalSitePreview = publicOrigin === SITE_ORIGIN;
 const weatherApiKey = process.env.METEOBLUE_API_KEY?.trim();
-const readStayForecast = weatherApiKey ? createMeteoblueForecast({ apiKey: weatherApiKey }) : null;
+const weatherKeyFile = process.env.METEOBLUE_API_KEY_FILE;
+const readStayForecast = weatherApiKey || weatherKeyFile ? createMeteoblueForecast({
+  apiKey: weatherApiKey, keyFile: weatherKeyFile, cacheFile: process.env.METEOBLUE_CACHE_FILE,
+}) : null;
 if (canonicalSitePreview && (!tunnelSite || process.env.POSTGRES_RUNTIME_ENABLED !== 'true'
     || !process.env.POSTGRES_CONFIG_DATABASE_URL || !process.env.POSTGRES_OPERATIONAL_DATABASE_URL
     || process.env.POSTGRES_CONFIG_DATABASE_URL === process.env.POSTGRES_OPERATIONAL_DATABASE_URL
