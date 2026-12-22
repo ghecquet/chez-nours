@@ -525,9 +525,20 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
   response.end(request.method === 'HEAD' ? undefined : content);
 }
 
-export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuStripeLive = false, smoobuCancellationWebhookToken = null, airbnbStays = null, airbnbWebhookToken = null, guidePdfDirectory = null, guideTemplates = false, guideCredentialsFile = null, readGuidePin, readStayForecast = null, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
+export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuStripeLive = false, smoobuCancellationWebhookToken = null, airbnbStays = null, stagingWeatherPreview = null, airbnbWebhookToken = null, guidePdfDirectory = null, guideTemplates = false, guideCredentialsFile = null, readGuidePin, readStayForecast = null, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
   if (!demoMailKey) throw new Error('demoMailKey is required');
   if (!bookingDemoService) throw new Error('bookingDemoService is required');
+  function linkedStay(token, options) {
+    if (stagingWeatherPreview && typeof token === 'string'
+        && Date.now() < Date.parse(stagingWeatherPreview.expiresAt)
+        && secretMatches(sha256(token), stagingWeatherPreview.tokenHash)) {
+      return {
+        reference: 'DEMO-METEO', arrival: stagingWeatherPreview.arrival,
+        departure: stagingWeatherPreview.departure, preview: true,
+      };
+    }
+    return airbnbStays.fromToken(token, options);
+  }
   if (beds24SyncDb) ensureBeds24SyncSchema(beds24SyncDb);
   const originSources = [expectedOrigin, ownerOrigin, publicOwnerOrigin, localPreviewOrigin].filter((origin) => origin !== undefined && origin !== null);
   if (!originSources.length) throw new Error('At least one loopback origin is required');
@@ -687,7 +698,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
         const cookieOptions = `Path=${stayLinkPrefix}; HttpOnly; Secure; SameSite=Lax`;
         if (request.method === 'POST' && action === 'session') {
           const { token } = await bodyJson(request, 1024);
-          const stay = await airbnbStays.fromToken(token);
+          const stay = await linkedStay(token);
           if (!stay) throw new AuthError('NOT_FOUND', 404);
           return sendJson(response, 200, stay, {
             'Set-Cookie': `__Secure-cn_airbnb=${token}; Max-Age=28800; ${cookieOptions}`,
@@ -703,7 +714,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
         const token = (request.headers.cookie ?? '').match(/(?:^|;\s*)__Secure-cn_airbnb=([^;]+)/)?.[1];
         const pdf = action.match(/^guide\/(fr|en|es)\.pdf$/);
         const isGuide = action === 'guide' || Boolean(pdf);
-        const stay = await airbnbStays.fromToken(token, { includeIdentity: stayRequests, includeReservationId: isGuide });
+        const stay = await linkedStay(token, { includeIdentity: stayRequests, includeReservationId: isGuide });
         if (!stay) throw new AuthError('NOT_FOUND', 404);
         if (stayRequests) {
           if (stay.channel !== 'direct') throw new AuthError('NOT_FOUND', 404);
@@ -718,6 +729,10 @@ export function createBookingServer({ service, postgresGuestService = null, post
         if (action === 'reservation') return sendJson(response, 200, stay);
         if (action === 'weather') return sendJson(response, 200, { days: await readStayForecast?.({ arrival: stay.arrival }) ?? null });
         if (isGuide) {
+          if (stay.preview) {
+            if (pdf) throw new AuthError('NOT_FOUND', 404);
+            return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), null));
+          }
           const fields = await readGuideCredentials(guideCredentialsFile, stay.reservationId, readGuidePin);
           if (pdf) return await sendGuidePdf(response, guidePdfDirectory, pdf[1], guideTemplates ? fields : null);
           return sendJson(response, 200, stayGuidePayload(url.searchParams.get('locale'), guidePdfDirectory, fields));

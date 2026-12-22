@@ -50,6 +50,7 @@ export const COPY = Object.freeze({
     stayGuideTitle: "Livret d’accueil", stayGuideLoading: "Chargement du livret…", stayGuideUnavailable: "Le livret est temporairement indisponible.",
     stayGuideDownload: "Téléchargez votre livret d'accueil personnalisé.",
     stayWeatherTitle: "Météo à Cauterets",
+    weatherPreviewLabel: "Séjour de démonstration",
     stayWeatherLoading: "Chargement des prévisions…",
     stayWeatherUnavailable: "Les prévisions sur cette page sont indisponibles pour le moment.",
     stayWeatherOutsideRange: "Les prévisions pour vos dates seront disponibles à l’approche du séjour.",
@@ -152,6 +153,7 @@ export const COPY = Object.freeze({
     stayGuideTitle: "Welcome guide", stayGuideLoading: "Loading the guide…", stayGuideUnavailable: "The guide is temporarily unavailable.",
     stayGuideDownload: "Download your personalized welcome guide.",
     stayWeatherTitle: "Weather in Cauterets",
+    weatherPreviewLabel: "Demo stay",
     stayWeatherLoading: "Loading the forecast…",
     stayWeatherUnavailable: "The forecast is temporarily unavailable on this page.",
     stayWeatherOutsideRange: "The forecast for your dates will be available closer to your stay.",
@@ -254,6 +256,7 @@ export const COPY = Object.freeze({
     stayGuideTitle: "Guía de bienvenida", stayGuideLoading: "Cargando la guía…", stayGuideUnavailable: "La guía no está disponible temporalmente.",
     stayGuideDownload: "Descarga tu guía de bienvenida personalizada.",
     stayWeatherTitle: "El tiempo en Cauterets",
+    weatherPreviewLabel: "Estancia de demostración",
     stayWeatherLoading: "Cargando la previsión…",
     stayWeatherUnavailable: "La previsión no está disponible en esta página por el momento.",
     stayWeatherOutsideRange: "La previsión para tus fechas estará disponible cuando se acerque tu estancia.",
@@ -3059,6 +3062,7 @@ function browserApp(documentRef, windowRef) {
       logoutButton.hidden = !linkedStay;
       $("[data-reservation]").hidden = !linkedStay;
       if (!linkedStay) return;
+      if (linkedStay.preview) $("[data-reservation] .fixture-label").textContent = t("weatherPreviewLabel");
       $("[data-reservation-reference]").textContent = t(linkedStay.channel === "direct" ? "reservationReference" : "airbnbReference");
       renderStayIdentity({
         id: linkedStay.reference,
@@ -3068,7 +3072,7 @@ function browserApp(documentRef, windowRef) {
       $("[data-reservation-total]").hidden = !linkedStay.totalMinor;
       $("[data-total]").textContent = linkedStay.totalMinor ? formatMoney(linkedStay.totalMinor, "EUR") : "";
       const directRequests = linkedStay.channel === "direct" && smoobuGuestAccessEnabled;
-      $("[data-stay-requests-resource]").hidden = linkedStay.channel === "direct" && !directRequests;
+      $("[data-stay-requests-resource]").hidden = linkedStay.preview || (linkedStay.channel === "direct" && !directRequests);
       $("[data-stay-request-intro]").hidden = !directRequests;
       $("[data-stay-request-form]").hidden = !directRequests;
       $("[data-stay-requests-list]").hidden = !directRequests;

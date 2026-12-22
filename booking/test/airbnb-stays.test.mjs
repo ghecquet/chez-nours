@@ -10,6 +10,7 @@ import { PDFDocument } from 'pdf-lib';
 import { createAirbnbStays } from '../server/airbnb-stays.mjs';
 import { createBookingServer } from '../server/app.mjs';
 import { readSmoobuGuidePin } from '../server/guide-pdf.mjs';
+import { sha256 } from '../services/identity/src/security.mjs';
 
 const event = { action: 'newReservation', user: 8, data: { id: 100, apartment: { id: 7 } } };
 
@@ -220,4 +221,45 @@ test('a valid stay link gets its Igloohome PIN and filled guide before check-in'
   booking.type = 'cancellation';
   assert.equal((await fetch(guide, { headers })).status, 404);
   assert.equal(placeholderReads, 5);
+});
+
+test('a staging weather preview can read forecasts without access to reservations or private fields', async t => {
+  const token = 'isolated-weather-preview';
+  const stagingWeatherPreview = {
+    tokenHash: sha256(token), expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    arrival: '2026-12-15', departure: '2026-12-17',
+  };
+  const days = [{ date: '2026-12-15', low: -2, high: 6, precipitationChance: 20 }];
+  let origin;
+  const server = createBookingServer({
+    bookingDemoService: { maxGuests: 4 }, expectedOrigin: () => origin, demoMailKey: 'fixture',
+    airbnbStays: { fromToken: async () => null }, stagingWeatherPreview,
+    guidePdfDirectory: fileURLToPath(new URL('../server/guide-templates/', import.meta.url)),
+    readGuidePin: async () => { throw new Error('The preview must never look up private codes'); },
+    readStayForecast: async ({ arrival }) => {
+      assert.equal(arrival, stagingWeatherPreview.arrival);
+      return days;
+    },
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  origin = 'http://127.0.0.1:' + server.address().port;
+  const base = origin + '/mon-sejour/';
+  const open = token => fetch(base + 'session', {
+    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ token }),
+  });
+  assert.equal((await open('wrong-token')).status, 404);
+  const session = await open(token);
+  assert.deepEqual(await session.json(), {
+    reference: 'DEMO-METEO', arrival: '2026-12-15', departure: '2026-12-17', preview: true,
+  });
+  const headers = { Cookie: session.headers.get('set-cookie').split(';')[0] };
+  assert.deepEqual(await (await fetch(base + 'weather', { headers })).json(), { days });
+  const guide = await (await fetch(base + 'guide?locale=fr', { headers })).json();
+  for (const field of ['pdfLocales', 'propertyAddress', 'buildingEntranceCode', 'wifiPassword', 'skiLockerCode', 'igloohomeCode']) {
+    assert.equal(guide[field], undefined);
+  }
+  assert.equal((await fetch(base + 'guide/fr.pdf', { headers })).status, 404);
+  stagingWeatherPreview.expiresAt = '2000-01-01T00:00:00Z';
+  assert.equal((await fetch(base + 'weather', { headers })).status, 404);
 });

@@ -18,7 +18,7 @@ import {
   STRIPE_TEST_SYNTHETIC_CUSTOMER_EMAIL,
 } from '../services/identity/src/stripe-test-booking-service.mjs';
 import { createBookingServer } from './app.mjs';
-import { namedSite, SITE_ORIGIN } from './site-origins.mjs';
+import { namedSite, SITE_ORIGIN, STAGING_ORIGIN } from './site-origins.mjs';
 import { createAirbnbStays } from './airbnb-stays.mjs';
 import { readSmoobuGuidePin } from './guide-pdf.mjs';
 import { createMeteoblueForecast } from './meteoblue-forecast.mjs';
@@ -55,6 +55,10 @@ const localTunnelPreview = process.env.LOCAL_TUNNEL_PREVIEW === 'true';
 const tunnelSite = localTunnelPreview ? namedSite(publicOrigin) : null;
 const publicOwnerOrigin = tunnelSite?.ownerOrigin ?? null;
 const canonicalSitePreview = publicOrigin === SITE_ORIGIN;
+const stagingWeatherPreviewFile = process.env.STAGING_WEATHER_PREVIEW_FILE;
+const stagingWeatherPreview = tunnelSite?.origin === STAGING_ORIGIN && process.env.SMOOBU_TEST_ISOLATED === 'true' && stagingWeatherPreviewFile
+  ? JSON.parse(readFileSync(stagingWeatherPreviewFile, 'utf8'))
+  : null;
 const weatherApiKey = process.env.METEOBLUE_API_KEY?.trim();
 const weatherKeyFile = process.env.METEOBLUE_API_KEY_FILE;
 const readStayForecast = weatherApiKey || weatherKeyFile ? createMeteoblueForecast({
@@ -471,6 +475,7 @@ const server = createBookingServer({
   smoobuStripeLive: enableSmoobuLiveCheckout,
   smoobuCancellationWebhookToken: smoobuGuestAccess ? loadOrCreateSecret(providerStateDirectory, 'smoobu-cancellation-webhook-token') : null,
   airbnbStays,
+  stagingWeatherPreview,
   airbnbWebhookToken,
   guidePdfDirectory,
   guideTemplates,
