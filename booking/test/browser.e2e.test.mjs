@@ -171,7 +171,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(await weather.getByRole('link').getAttribute('hreflang'), 'fr');
   assert.ok(await weather.getByRole('img', { name: 'Pluie et neige' }).isVisible());
   assert.ok(await weather.getByRole('img', { name: 'Ensoleillé' }).isVisible());
-  assert.ok(await weather.evaluate(section => section.parentElement.lastElementChild === section));
+  assert.ok(await weather.evaluate(section => section.nextElementSibling?.hasAttribute('data-stay-requests-resource')));
   assert.equal(await page.locator('[data-stay-guide-downloads]').isVisible(), true);
   const links = page.locator('[data-stay-guide-downloads]').getByRole('link');
   assert.equal(await links.count(), 1);

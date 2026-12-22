@@ -583,6 +583,27 @@
                 </section>
               </div>
             </section>
+            <section class="stay-weather" data-stay-weather aria-labelledby="stay-weather-title" hidden>
+              <h3 id="stay-weather-title" data-i18n="stayWeatherTitle">Météo à Cauterets</h3>
+              <p data-stay-weather-status role="status"></p>
+              <table data-stay-weather-table aria-labelledby="stay-weather-title" hidden>
+                <thead><tr>
+                  <th scope="col" data-i18n="stayWeatherDay">Jour</th>
+                  <th scope="col" aria-label="Min./max. (°C)" data-i18n-aria-label="stayWeatherTemperature">
+                    <span class="weather-column-full" data-i18n="stayWeatherTemperature">Min./max. (°C)</span>
+                    <span class="weather-column-short">°C</span>
+                  </th>
+                  <th scope="col" aria-label="Précipitations" data-i18n-aria-label="stayWeatherPrecipitation">
+                    <span class="weather-column-full" data-i18n="stayWeatherPrecipitation">Précipitations</span>
+                    <span class="weather-column-short" data-i18n="stayWeatherPrecipitationShort">Précip.</span>
+                  </th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+              <a hreflang="fr" href="https://www.meteoblue.com/fr/meteo/semaine/cauterets_france_3028152" data-i18n="stayWeatherLink" target="_blank" rel="noreferrer">Voir les prévisions sur Meteoblue</a>
+              <a hreflang="en" href="https://www.meteoblue.com/en/weather/week/cauterets_france_3028152" data-i18n="stayWeatherLink" target="_blank" rel="noreferrer" hidden>See the forecast on Meteoblue</a>
+              <a hreflang="es" href="https://www.meteoblue.com/es/tiempo/14-dias/cauterets_francia_3028152" data-i18n="stayWeatherLink" target="_blank" rel="noreferrer" hidden>Ver la previsión en Meteoblue</a>
+            </section>
             <section class="stay-requests" aria-labelledby="stay-requests-title" data-stay-requests-resource>
               <h3 id="stay-requests-title" data-i18n="stayRequestsMark">Demandes liées au séjour</h3>
               <p data-stay-request-intro data-i18n="stayRequestIntro">Demandez une modification ou une annulation. Votre réservation reste en vigueur jusqu’à confirmation.</p>
@@ -605,27 +626,6 @@
                 <button class="back-button" type="button" data-stay-request-signin data-i18n="stayRequestSignin" hidden>Se reconnecter</button>
               </form>
               <ul class="stay-request-list" data-stay-requests-list aria-live="polite"></ul>
-            </section>
-            <section class="stay-weather" data-stay-weather aria-labelledby="stay-weather-title" hidden>
-              <h3 id="stay-weather-title" data-i18n="stayWeatherTitle">Météo à Cauterets</h3>
-              <p data-stay-weather-status role="status"></p>
-              <table data-stay-weather-table aria-labelledby="stay-weather-title" hidden>
-                <thead><tr>
-                  <th scope="col" data-i18n="stayWeatherDay">Jour</th>
-                  <th scope="col" aria-label="Min./max. (°C)" data-i18n-aria-label="stayWeatherTemperature">
-                    <span class="weather-column-full" data-i18n="stayWeatherTemperature">Min./max. (°C)</span>
-                    <span class="weather-column-short">°C</span>
-                  </th>
-                  <th scope="col" aria-label="Précipitations" data-i18n-aria-label="stayWeatherPrecipitation">
-                    <span class="weather-column-full" data-i18n="stayWeatherPrecipitation">Précipitations</span>
-                    <span class="weather-column-short" data-i18n="stayWeatherPrecipitationShort">Précip.</span>
-                  </th>
-                </tr></thead>
-                <tbody></tbody>
-              </table>
-              <a hreflang="fr" href="https://www.meteoblue.com/fr/meteo/semaine/cauterets_france_3028152" data-i18n="stayWeatherLink" target="_blank" rel="noreferrer">Voir les prévisions sur Meteoblue</a>
-              <a hreflang="en" href="https://www.meteoblue.com/en/weather/week/cauterets_france_3028152" data-i18n="stayWeatherLink" target="_blank" rel="noreferrer" hidden>See the forecast on Meteoblue</a>
-              <a hreflang="es" href="https://www.meteoblue.com/es/tiempo/14-dias/cauterets_francia_3028152" data-i18n="stayWeatherLink" target="_blank" rel="noreferrer" hidden>Ver la previsión en Meteoblue</a>
             </section>
           </div>
         </article>
