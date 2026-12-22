@@ -157,7 +157,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   for (const value of ['Fixture address', 'A0297#', 'Les Fauvettes', 'fixture-wifi', '4 rue du Pont-Neuf, Cauterets', '0000']) {
     assert.ok(await arrival.getByText(value, { exact: true }).isVisible());
   }
-  assert.equal(await arrival.getByText('Code Igloohome', { exact: true }).isVisible(), false);
+  assert.equal(await arrival.getByText('Code boîte à clefs', { exact: true }).isVisible(), false);
   assert.equal(await arrival.locator('#arrival-unlock-instructions').isVisible(), false);
   assert.equal(await page.locator('[data-stay-guide-downloads]').isVisible(), true);
   const links = page.locator('[data-stay-guide-downloads]').getByRole('link');
@@ -205,7 +205,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   const ski = mobileArrival.getByRole('region', { name: 'Casier à skis' });
   await access.getByText('012345', { exact: true }).waitFor();
   const unlockLink = access.getByRole('link', { name: 'Voir les instructions d’ouverture' });
-  assert.equal(await unlockLink.locator('..').getByText('Code Igloohome', { exact: true }).count(), 1);
+  assert.equal(await unlockLink.locator('..').getByText('Code boîte à clefs', { exact: true }).count(), 1);
   const arrivalUrl = airbnbPage.url();
   await unlockLink.click();
   assert.equal(airbnbPage.url(), arrivalUrl);
