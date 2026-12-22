@@ -175,17 +175,34 @@ input[aria-invalid="true"] { border-bottom: 2px solid var(--danger); }
 .arrival-note-link { color: inherit; text-decoration: underline; }
 .arrival-unlock-help { margin: .75rem 0 0; font-size: .88rem; }
 .arrival-unlock-help:focus-visible { outline: 2px solid var(--folio-ochre); outline-offset: .2rem; }
-.stay-weather { margin-block: 1.5rem; padding: 1rem; border-top: 1px solid var(--folio-ochre); background: var(--folio-panel); }
-.stay-weather h4 { margin: 0; color: var(--folio-brown); font: 650 1.35rem/1.15 var(--display); }
+.stay-weather { margin-block-start: clamp(2.5rem, 5vw, 4rem); padding: 1rem; border-top: 1px solid var(--folio-ochre); background: var(--folio-panel); }
+.stay-weather h3 { margin: 0; color: var(--folio-brown); font: 650 1.45rem/1.15 var(--display); }
 .stay-weather p { margin: .55rem 0 0; font-size: .9rem; }
 .stay-weather p:empty { display: none; }
-.stay-weather table { width: 100%; margin-top: .55rem; border-collapse: collapse; font-size: .85rem; }
+.stay-weather table { width: 100%; margin-top: .55rem; border-collapse: collapse; table-layout: fixed; font-size: .85rem; }
 .stay-weather th, .stay-weather td { padding: .5rem .3rem; text-align: left; border-bottom: 1px solid var(--folio-rule); }
-.stay-weather :is(th, td):first-child { padding-left: 0; }
+.stay-weather :is(th, td):first-child { width: 42%; padding-left: 0; }
 .stay-weather th:last-child, .stay-weather td:last-child { padding-right: 0; text-align: right; }
-.stay-weather thead th { color: var(--folio-brown); font-weight: 500; }
-.stay-weather td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stay-weather thead th { color: var(--folio-brown); font-weight: 500; overflow-wrap: anywhere; }
+.stay-weather td { font-variant-numeric: tabular-nums; }
+.stay-weather-day { display: flex; align-items: center; gap: .45rem; }
+.stay-weather-icon { flex: 0 0 2.45rem; height: 2.45rem; background: url("/assets/stay-guide/winter.webp") 26% 13% / 500% auto no-repeat; border-radius: 50%; }
+.stay-weather-icon[data-condition] { background: url("/assets/stay-guide/weather-nours.webp") 0 0 / 300% 200% no-repeat; border-radius: 0; }
+.stay-weather-icon[data-condition="Cloudy"] { background-position: 50% 0; }
+.stay-weather-icon:is([data-condition="Rain"], [data-condition="Precipitation"]) { background-position: 100% 0; }
+.stay-weather-icon:is([data-condition="Snow"], [data-condition="Mixed"]) { background-position: 0 100%; }
+.stay-weather-icon[data-condition="Storm"] { background-position: 50% 100%; }
+.stay-weather-icon[data-condition="Fog"] { background-position: 100% 100%; }
 .stay-weather a { display: inline-block; margin-top: .65rem; font-size: .85rem; }
+.weather-column-short { display: none; }
+@media (max-width: 480px) {
+  .stay-weather { padding: .8rem; }
+  .stay-weather :is(th, td):first-child { width: 46%; }
+  .stay-weather-day { gap: .3rem; }
+  .stay-weather-icon { flex-basis: 2.05rem; height: 2.05rem; }
+  .weather-column-full { display: none; }
+  .weather-column-short { display: inline; }
+}
 .stay-guide-illustration { display: block; width: 100%; height: auto; margin: 0 0 1.15rem; }
 .stay-guide details { border-top: 1px solid var(--folio-rule); }
 .stay-guide details:last-child { border-bottom: 1px solid var(--folio-rule); }

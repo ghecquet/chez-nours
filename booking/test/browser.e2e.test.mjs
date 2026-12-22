@@ -110,8 +110,8 @@ test('a private stay link opens the shared account and downloads its guide', asy
     readGuidePin: async id => id === '5678' ? '012345' : undefined,
     readStayForecast: async () => [
       { date: '2026-12-14', low: -4, high: 6, precipitationChance: 15 },
-      { date: '2026-12-15', low: 0, high: 8, precipitationChance: 60 },
-      { date: '2026-12-18', low: -2, high: 4, precipitationChance: 0 },
+      { date: '2026-12-15', low: 0, high: 8, precipitationChance: 60, pictocode: 11 },
+      { date: '2026-12-18', low: -2, high: 4, precipitationChance: 0, pictocode: 1 },
       { date: '2026-12-19', low: 1, high: 7, precipitationChance: null },
     ],
     airbnbStays: {
@@ -169,6 +169,9 @@ test('a private stay link opens the shared account and downloads its guide', asy
   await weather.getByRole('table').waitFor();
   assert.deepEqual(await weather.locator('time').evaluateAll(dates => dates.map(day => day.dateTime)), ['2026-12-15', '2026-12-18']);
   assert.equal(await weather.getByRole('link').getAttribute('hreflang'), 'fr');
+  assert.ok(await weather.getByRole('img', { name: 'Pluie et neige' }).isVisible());
+  assert.ok(await weather.getByRole('img', { name: 'Ensoleillé' }).isVisible());
+  assert.ok(await weather.evaluate(section => section.parentElement.lastElementChild === section));
   assert.equal(await page.locator('[data-stay-guide-downloads]').isVisible(), true);
   const links = page.locator('[data-stay-guide-downloads]').getByRole('link');
   assert.equal(await links.count(), 1);

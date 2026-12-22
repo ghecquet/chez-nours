@@ -33,8 +33,13 @@ export function createMeteoblueForecast({ apiKey, keyFile, cacheFile, fetchImpl 
         const low = daily.temperature_min?.[index];
         const high = daily.temperature_max?.[index];
         const chance = daily.precipitation_probability?.[index];
+        const pictocode = daily.pictocode?.[index];
         if (typeof date !== 'string' || !ISO_DAY.test(date) || !Number.isFinite(low) || !Number.isFinite(high)) return [];
-        return [{ date, low, high, precipitationChance: Number.isFinite(chance) && chance >= 0 && chance <= 100 ? chance : null }];
+        return [{
+          date, low, high,
+          precipitationChance: Number.isFinite(chance) && chance >= 0 && chance <= 100 ? chance : null,
+          ...(Number.isInteger(pictocode) ? { pictocode } : {}),
+        }];
       });
     } catch {
       return [];

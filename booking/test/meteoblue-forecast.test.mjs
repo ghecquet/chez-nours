@@ -22,11 +22,12 @@ test('Meteoblue forecast coalesces requests, caches village data and retries aft
       return Response.json({ data_day: {
         time: ['2026-12-15', '2026-12-16', '2026-12-17'],
         temperature_min: [-3, 1, null], temperature_max: [5, 6, 8], precipitation_probability: [0, null, 50],
+        pictocode: [9, null, 1],
       } });
     },
   });
   const expected = [
-    { date: '2026-12-15', low: -3, high: 5, precipitationChance: 0 },
+    { date: '2026-12-15', low: -3, high: 5, precipitationChance: 0, pictocode: 9 },
     { date: '2026-12-16', low: 1, high: 6, precipitationChance: null },
   ];
   assert.deepEqual(await Promise.all([forecast(), forecast()]), [expected, expected]);

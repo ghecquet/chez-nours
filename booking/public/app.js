@@ -1,5 +1,13 @@
 import { GUEST_BOOKING_COPY } from "./guest-booking-copy.js";
 
+// Meteoblue uses a different set of codes for daily and hourly forecasts.
+const DAILY_WEATHER_ICONS = {
+  1: "Sunny", 2: "Sunny", 3: "Cloudy", 4: "Cloudy", 5: "Fog",
+  6: "Rain", 7: "Rain", 8: "Storm", 9: "Snow", 10: "Snow", 11: "Mixed",
+  12: "Rain", 13: "Snow", 14: "Rain", 15: "Snow", 16: "Rain", 17: "Snow",
+  20: "Cloudy", 21: "Storm", 22: "Storm", 23: "Storm", 24: "Storm", 25: "Storm",
+};
+
 export const API_ROUTES = Object.freeze({
   startOtp: "/api/v1/auth/customer/otp/start",
   latestDemoMail: "/__test/mail/latest",
@@ -56,8 +64,12 @@ export const COPY = Object.freeze({
     stayWeatherOutsideRange: "Les prévisions pour vos dates seront disponibles à l’approche du séjour.",
     stayWeatherLink: "Voir les prévisions sur Meteoblue",
     stayWeatherDay: "Jour",
-    stayWeatherTemperature: "Min. / max. (°C)",
+    stayWeatherTemperature: "Min./max. (°C)",
     stayWeatherPrecipitation: "Précipitations",
+    stayWeatherPrecipitationShort: "Précip.",
+    weatherIconSunny: "Ensoleillé", weatherIconCloudy: "Nuageux", weatherIconFog: "Brouillard",
+    weatherIconRain: "Pluie ou averses", weatherIconSnow: "Neige", weatherIconMixed: "Pluie et neige",
+    weatherIconStorm: "Risque d’orages", weatherIconPrecipitation: "Précipitations possibles",
     stayHours: "Arrivée à partir de 16 h · Départ au plus tard à 10 h",
     arrivalAccessTitle: "Accès à l’appartement",
     arrivalSkiLockerTitle: "Casier à skis",
@@ -159,8 +171,12 @@ export const COPY = Object.freeze({
     stayWeatherOutsideRange: "The forecast for your dates will be available closer to your stay.",
     stayWeatherLink: "See the forecast on Meteoblue",
     stayWeatherDay: "Day",
-    stayWeatherTemperature: "Low / high (°C)",
+    stayWeatherTemperature: "Low/high (°C)",
     stayWeatherPrecipitation: "Precipitation",
+    stayWeatherPrecipitationShort: "Precip.",
+    weatherIconSunny: "Sunny", weatherIconCloudy: "Cloudy", weatherIconFog: "Fog",
+    weatherIconRain: "Rain or showers", weatherIconSnow: "Snow", weatherIconMixed: "Rain and snow",
+    weatherIconStorm: "Chance of thunderstorms", weatherIconPrecipitation: "Possible precipitation",
     stayHours: "Check-in from 4 pm · Check-out by 10 am",
     arrivalAccessTitle: "Apartment access",
     arrivalSkiLockerTitle: "Ski locker",
@@ -262,8 +278,12 @@ export const COPY = Object.freeze({
     stayWeatherOutsideRange: "La previsión para tus fechas estará disponible cuando se acerque tu estancia.",
     stayWeatherLink: "Ver la previsión en Meteoblue",
     stayWeatherDay: "Día",
-    stayWeatherTemperature: "Mín. / máx. (°C)",
+    stayWeatherTemperature: "Mín./máx. (°C)",
     stayWeatherPrecipitation: "Precipitación",
+    stayWeatherPrecipitationShort: "Precip.",
+    weatherIconSunny: "Soleado", weatherIconCloudy: "Nublado", weatherIconFog: "Niebla",
+    weatherIconRain: "Lluvia o chubascos", weatherIconSnow: "Nieve", weatherIconMixed: "Lluvia y nieve",
+    weatherIconStorm: "Probabilidad de tormentas", weatherIconPrecipitation: "Posibles precipitaciones",
     stayHours: "Entrada a partir de las 16:00 · Salida hasta las 10:00",
     arrivalAccessTitle: "Acceso al apartamento",
     arrivalSkiLockerTitle: "Taquilla de esquí",
@@ -1118,14 +1138,27 @@ function browserApp(documentRef, windowRef) {
         weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
       });
       const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
-      for (const { date, low, high, precipitationChance } of stayDays) {
+      for (const { date, low, high, precipitationChance, pictocode } of stayDays) {
         const row = rows.insertRow();
         const day = documentRef.createElement("th");
+        const dayContent = documentRef.createElement("span");
+        const icon = documentRef.createElement("span");
         const time = documentRef.createElement("time");
         day.scope = "row";
+        dayContent.className = "stay-weather-day";
+        icon.className = "stay-weather-icon";
+        const condition = DAILY_WEATHER_ICONS[pictocode] ?? (precipitationChance >= 50 ? "Precipitation" : null);
+        if (condition) {
+          icon.dataset.condition = condition;
+          icon.setAttribute("role", "img");
+          icon.setAttribute("aria-label", t(`weatherIcon${condition}`));
+        } else {
+          icon.setAttribute("aria-hidden", "true");
+        }
         time.dateTime = date;
         time.textContent = dateFormat.format(new Date(`${date}T12:00:00Z`));
-        day.append(time);
+        dayContent.append(icon, time);
+        day.append(dayContent);
         row.append(day);
         row.insertCell().textContent = `${Math.round(low)}° / ${Math.round(high)}°`;
         row.insertCell().textContent = precipitationChance === null ? "—" : percent.format(precipitationChance / 100);
