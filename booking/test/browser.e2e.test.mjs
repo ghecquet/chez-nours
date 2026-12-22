@@ -159,6 +159,12 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(await page.locator('[data-airbnb-stay-requests]').isVisible(), false);
   await page.getByText('Le duplex et ses équipements').waitFor();
   await page.getByText('Cauterets en toute saison').waitFor();
+  const departureGuide = page.locator('[data-guide-section="departure"]');
+  await departureGuide.getByText('Avant de partir', { exact: true }).click();
+  const departureItems = departureGuide.getByRole('listitem');
+  assert.equal(await departureItems.count(), 9);
+  assert.match(await departureItems.nth(2).innerText(), /sac prévu.*alèses sur les lits/);
+  assert.match(await departureItems.last().innerText(), /boîte à clés.*bien fermée/);
   const arrival = page.getByRole('region', { name: 'Informations d’arrivée' });
   for (const value of ['Fixture address', 'A0297#', 'Les Fauvettes', 'fixture-wifi', '4 rue du Pont-Neuf, Cauterets', '0000']) {
     assert.ok(await arrival.getByText(value, { exact: true }).isVisible());
@@ -182,6 +188,8 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(readFileSync(await download.path(), 'utf8'), '%PDF-private-fixture');
   await page.locator('[data-locale="en"]').click();
   await page.getByRole('link', { name: 'Download your personalized welcome guide.' }).waitFor();
+  assert.equal(await departureGuide.locator('summary').innerText(), 'Before you leave');
+  assert.equal(await departureItems.count(), 9);
   const englishWeather = page.getByRole('region', { name: 'Weather in Cauterets' });
   await englishWeather.getByRole('table').waitFor();
   assert.equal(await englishWeather.getByRole('link').getAttribute('hreflang'), 'en');
@@ -189,6 +197,8 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(await links.getAttribute('href'), '/mon-sejour/guide/en.pdf');
   await page.locator('[data-locale="es"]').click();
   await page.getByRole('link', { name: 'Descarga tu guía de bienvenida personalizada.' }).waitFor();
+  assert.equal(await departureGuide.locator('summary').innerText(), 'Antes de salir');
+  assert.equal(await departureItems.count(), 9);
   assert.equal(await links.count(), 1);
   assert.equal(await links.getAttribute('href'), '/mon-sejour/guide/es.pdf');
   await page.locator('[data-locale="fr"]').click();
