@@ -228,7 +228,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   const mobileArrival = airbnbPage.getByRole('region', { name: 'Informations d’arrivée' });
   const access = mobileArrival.getByRole('region', { name: 'Accès à l’appartement' });
   const wifi = mobileArrival.getByRole('region', { name: 'Wi-Fi' });
-  const ski = mobileArrival.getByRole('region', { name: 'Casier à skis' });
+  const ski = mobileArrival.getByRole('region', { name: 'Casier à skis n° 30' });
   await access.getByText('012345', { exact: true }).waitFor();
   const unlockLink = access.getByRole('link', { name: 'Voir les instructions d’ouverture' });
   assert.equal(await unlockLink.locator('..').getByText('Code boîte à clefs', { exact: true }).count(), 1);

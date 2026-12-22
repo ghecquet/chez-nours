@@ -284,7 +284,9 @@ test('the welcome guide and requests are available only for an authenticated gue
   assert.equal(await download.text(), '%PDF-private-fixture');
   assert.equal(sections[0].title, 'The duplex and its amenities');
   assert.equal(sections[0].groups[0][0], 'Downstairs');
-  assert.equal(sections.find(section => section.id === 'departure').groups[1].length, 6);
+  const [checklistTitle, ...checkoutItems] = sections.find(section => section.id === 'departure').groups[1];
+  assert.equal(checklistTitle, 'Check-out list');
+  assert.equal(checkoutItems.length, 9);
   const requests = (id, method = 'GET', csrfToken, kind = 'MODIFICATION') => fetch(origin + '/api/v1/me/reservations/' + id + '/requests', {
     method,
     headers: method === 'POST'
