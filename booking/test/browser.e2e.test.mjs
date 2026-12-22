@@ -228,7 +228,7 @@ test('a private stay link opens the shared account and downloads its guide', asy
   const mobileArrival = airbnbPage.getByRole('region', { name: 'Informations d’arrivée' });
   const access = mobileArrival.getByRole('region', { name: 'Accès à l’appartement' });
   const wifi = mobileArrival.getByRole('region', { name: 'Wi-Fi' });
-  const ski = mobileArrival.getByRole('region', { name: 'Casier à skis n° 30' });
+  const ski = mobileArrival.getByRole('region', { name: 'Casier à skis', exact: true });
   await access.getByText('012345', { exact: true }).waitFor();
   const unlockLink = access.getByRole('link', { name: 'Voir les instructions d’ouverture' });
   assert.equal(await unlockLink.locator('..').getByText('Code boîte à clefs', { exact: true }).count(), 1);
@@ -238,6 +238,9 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(await airbnbPage.evaluate(() => document.activeElement?.id), 'arrival-unlock-instructions');
   assert.ok(await wifi.getByText('fixture-wifi', { exact: true }).isVisible());
   assert.ok(await ski.getByText('4 rue du Pont-Neuf, Cauterets', { exact: true }).isVisible());
+  const lockerNumberRow = ski.getByText('Numéro du casier à skis', { exact: true }).locator('..');
+  assert.ok(await lockerNumberRow.getByText('30', { exact: true }).isVisible());
+  assert.ok(await lockerNumberRow.evaluate(row => row.nextElementSibling?.querySelector('[data-arrival-detail="skiLockerCode"]')?.textContent === '0000'));
   assert.ok(await mobileArrival.evaluate(section => section.scrollWidth <= section.clientWidth));
   const mobileWeather = airbnbPage.getByRole('region', { name: 'Météo à Cauterets' });
   await mobileWeather.getByRole('table').waitFor();

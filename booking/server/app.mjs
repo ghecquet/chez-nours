@@ -409,6 +409,7 @@ function stayGuidePayload(locale, pdfDirectory, { igloohomeCode, buildingEntranc
   return {
     sections: stayGuide[Object.hasOwn(stayGuide, locale) ? locale : 'fr'],
     skiLockerAddress: '4 rue du Pont-Neuf, Cauterets',
+    skiLockerNumber: '30',
     ...(pdfDirectory ? { pdfLocales: Object.keys(GUIDE_PDF) } : {}),
     ...(propertyAddress ? { propertyAddress } : {}),
     ...(igloohomeCode ? { igloohomeCode } : {}),
