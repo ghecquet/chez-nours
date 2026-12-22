@@ -17,7 +17,7 @@ const identity = resolve(repo, 'booking/services/identity');
 const seed = JSON.parse(readFileSync(resolve(identity, 'fixtures/seed.json'), 'utf8'));
 
 async function fixture(t, { otpTtlMs = 300_000, otpMaxAttempts = 5, ratePerEmail = 3, stripeTestBookingService = null,
-  smoobuPricing, smoobuGuestCheckout, airbnbStays, postgresGuestService, guideCredentials, readGuidePin,
+  smoobuPricing, smoobuGuestCheckout, airbnbStays, postgresGuestService, guideCredentials, readGuidePin, readStayForecast,
   ownerPassword = 'browser-test-owner-password', ownerTotpSecret = 'bTFicm93c2VyLW93bmVyLXNlY3JldA' } = {}) {
   const dir = mkdtempSync(resolve(tmpdir(), 'chez-nours-browser-'));
   const db = openDatabase(resolve(dir, 'identity.sqlite'), resolve(identity, 'migrations'));
@@ -37,7 +37,7 @@ async function fixture(t, { otpTtlMs = 300_000, otpMaxAttempts = 5, ratePerEmail
   const server = createBookingServer({
     service, bookingDemoService, stripeTestBookingService, mailSink: sink, expectedOrigin: () => origin, demoMailKey: mailKey,
     smoobuPricing, smoobuGuestCheckout,
-    airbnbStays, postgresGuestService, guidePdfDirectory: airbnbStays ? dir : undefined, guideCredentialsFile, readGuidePin,
+    airbnbStays, postgresGuestService, guidePdfDirectory: airbnbStays ? dir : undefined, guideCredentialsFile, readGuidePin, readStayForecast,
     ownerOrigin: () => origin?.replace('127.0.0.1', 'owner.chez-nours.localhost'),
     publicDirectory: resolve(import.meta.dirname, '../public'),
   });
@@ -108,6 +108,12 @@ test('a private stay link opens the shared account and downloads its guide', asy
   const { browser, origin } = await fixture(t, {
     guideCredentials: { buildingEntranceCode: 'A0297#', wifiPassword: 'fixture-wifi', skiLockerCode: '0000', propertyAddress: 'Fixture address' },
     readGuidePin: async id => id === '5678' ? '012345' : undefined,
+    readStayForecast: async () => [
+      { date: '2026-12-14', low: -4, high: 6, precipitationChance: 15 },
+      { date: '2026-12-15', low: 0, high: 8, precipitationChance: 60 },
+      { date: '2026-12-18', low: -2, high: 4, precipitationChance: 0 },
+      { date: '2026-12-19', low: 1, high: 7, precipitationChance: null },
+    ],
     airbnbStays: {
       async fromToken(supplied, { includeIdentity, includeReservationId } = {}) {
         if (supplied === 'airbnb-contact-fixture') {
@@ -159,6 +165,10 @@ test('a private stay link opens the shared account and downloads its guide', asy
   }
   assert.equal(await arrival.getByText('Code boîte à clefs', { exact: true }).isVisible(), false);
   assert.equal(await arrival.locator('#arrival-unlock-instructions').isVisible(), false);
+  const weather = page.getByRole('region', { name: 'Météo à Cauterets' });
+  await weather.getByRole('table').waitFor();
+  assert.deepEqual(await weather.locator('time').evaluateAll(dates => dates.map(day => day.dateTime)), ['2026-12-15', '2026-12-18']);
+  assert.equal(await weather.getByRole('link').getAttribute('hreflang'), 'fr');
   assert.equal(await page.locator('[data-stay-guide-downloads]').isVisible(), true);
   const links = page.locator('[data-stay-guide-downloads]').getByRole('link');
   assert.equal(await links.count(), 1);
@@ -169,6 +179,9 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.equal(readFileSync(await download.path(), 'utf8'), '%PDF-private-fixture');
   await page.locator('[data-locale="en"]').click();
   await page.getByRole('link', { name: 'Download your personalized welcome guide.' }).waitFor();
+  const englishWeather = page.getByRole('region', { name: 'Weather in Cauterets' });
+  await englishWeather.getByRole('table').waitFor();
+  assert.equal(await englishWeather.getByRole('link').getAttribute('hreflang'), 'en');
   assert.equal(await links.count(), 1);
   assert.equal(await links.getAttribute('href'), '/mon-sejour/guide/en.pdf');
   await page.locator('[data-locale="es"]').click();
@@ -213,6 +226,9 @@ test('a private stay link opens the shared account and downloads its guide', asy
   assert.ok(await wifi.getByText('fixture-wifi', { exact: true }).isVisible());
   assert.ok(await ski.getByText('4 rue du Pont-Neuf, Cauterets', { exact: true }).isVisible());
   assert.ok(await mobileArrival.evaluate(section => section.scrollWidth <= section.clientWidth));
+  const mobileWeather = airbnbPage.getByRole('region', { name: 'Météo à Cauterets' });
+  await mobileWeather.getByRole('table').waitFor();
+  assert.ok(await mobileWeather.evaluate(section => section.scrollWidth <= section.clientWidth));
   const [accessBox, wifiBox, skiBox] = await Promise.all([access.boundingBox(), wifi.boundingBox(), ski.boundingBox()]);
   assert.ok(accessBox.y < wifiBox.y && wifiBox.y < skiBox.y);
   assert.equal(await airbnbPage.locator('[data-stay-request-form]').isVisible(), false);

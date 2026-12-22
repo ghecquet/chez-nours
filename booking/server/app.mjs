@@ -525,7 +525,7 @@ async function serveStatic(request, response, url, publicDirectory, demoMailKey,
   response.end(request.method === 'HEAD' ? undefined : content);
 }
 
-export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuStripeLive = false, smoobuCancellationWebhookToken = null, airbnbStays = null, airbnbWebhookToken = null, guidePdfDirectory = null, guideTemplates = false, guideCredentialsFile = null, readGuidePin, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
+export function createBookingServer({ service, postgresGuestService = null, postgresOwnerAuth = null, bookingDemoService, postgresBookingFlowService = null, postgresStripeBookingService = null, stripeTestBookingService = null, postgresOperationalDatabase = null, postgresBeds24SyncWorker = null, beds24Client = null, beds24WriteClient = null, beds24WebhookSecret = null, beds24SyncDb = null, smoobuPricing = null, smoobuTestCheckout = null, smoobuGuestCheckout = null, guestDepositSettings = null, smoobuTestAccessKey = null, smoobuStripeEnabled = false, smoobuStripeLive = false, smoobuCancellationWebhookToken = null, airbnbStays = null, airbnbWebhookToken = null, guidePdfDirectory = null, guideTemplates = false, guideCredentialsFile = null, readGuidePin, readStayForecast = null, mailSink, expectedOrigin, ownerOrigin, publicOwnerOrigin = null, localPreviewOrigin = null, cloudflareVisitorOrigin = null, demoMailKey, publicDirectory, demoEnabled = true, mergedStagingDemo = false, stripeTestAllowRealEmail = false, configurationSource = 'sqlite', operationalStore = 'sqlite' }) {
   if (!demoMailKey) throw new Error('demoMailKey is required');
   if (!bookingDemoService) throw new Error('bookingDemoService is required');
   if (beds24SyncDb) ensureBeds24SyncSchema(beds24SyncDb);
@@ -716,6 +716,7 @@ export function createBookingServer({ service, postgresGuestService = null, post
           return sendJson(response, 200, await postgresGuestService.customerStayRequestsProjection(identity, stay.reservationId));
         }
         if (action === 'reservation') return sendJson(response, 200, stay);
+        if (action === 'weather') return sendJson(response, 200, { days: await readStayForecast?.() ?? null });
         if (isGuide) {
           const fields = await readGuideCredentials(guideCredentialsFile, stay.reservationId, readGuidePin);
           if (pdf) return await sendGuidePdf(response, guidePdfDirectory, pdf[1], guideTemplates ? fields : null);
@@ -968,9 +969,11 @@ export function createBookingServer({ service, postgresGuestService = null, post
       if (UNSAFE.has(request.method)) await guestService.assertCsrf(session, request.headers['x-csrf-token']);
       const guideRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/guide$/);
       const guidePdfRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/guide\/(fr|en|es)\.pdf$/);
-      if (request.method === 'GET' && guestAccessEnabled && (guideRoute || guidePdfRoute)) {
-        const id = decodePathSegment((guideRoute ?? guidePdfRoute)[1]);
+      const weatherRoute = routePath.match(/^\/api\/v1\/me\/reservations\/([^/]+)\/weather$/);
+      if (request.method === 'GET' && guestAccessEnabled && (guideRoute || guidePdfRoute || weatherRoute)) {
+        const id = decodePathSegment((guideRoute ?? guidePdfRoute ?? weatherRoute)[1]);
         const stay = await guestService.reservationProjection(session, id);
+        if (weatherRoute) return sendJson(response, 200, { days: await readStayForecast?.() ?? null });
         const fields = await readGuideCredentials(guideCredentialsFile, stay.status === 'CONFIRMED' ? id : null, readGuidePin);
         if (guidePdfRoute) {
           return await sendGuidePdf(response, guidePdfDirectory, guidePdfRoute[2], guideTemplates ? fields : null);

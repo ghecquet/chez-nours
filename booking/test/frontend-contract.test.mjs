@@ -88,7 +88,7 @@ test("locale lookup is strict and navigation metadata is translated", async () =
 });
 
 test("frontend uses only the approved same-origin slice endpoints", async () => {
-  const { documentSpecimen, customerWelcome, customerPoliceForms, financialDocuments, stayRequests, stayGuide, acceptCancellation, ownerCancellation, ...staticRoutes } = API_ROUTES;
+  const { documentSpecimen, customerWelcome, customerPoliceForms, financialDocuments, stayRequests, stayGuide, stayWeather, acceptCancellation, ownerCancellation, ...staticRoutes } = API_ROUTES;
   assert.deepEqual(staticRoutes, {
     startOtp: "/api/v1/auth/customer/otp/start",
     latestDemoMail: "/__test/mail/latest",
@@ -117,6 +117,7 @@ test("frontend uses only the approved same-origin slice endpoints", async () => 
   assert.equal(financialDocuments("reservation id"), "/api/v1/me/reservations/reservation%20id/financial-documents");
   assert.equal(stayRequests("reservation id"), "/api/v1/me/reservations/reservation%20id/requests");
   assert.equal(stayGuide("reservation id", "es"), "/api/v1/me/reservations/reservation%20id/guide?locale=es");
+  assert.equal(stayWeather("reservation id"), "/api/v1/me/reservations/reservation%20id/weather");
   assert.equal(acceptCancellation("reservation id", "request id"), "/api/v1/me/reservations/reservation%20id/requests/request%20id/accept");
   assert.equal(ownerCancellation("request id"), "/api/v1/owner/stay-requests/request%20id/cancellation");
   const source = await text("app.js");

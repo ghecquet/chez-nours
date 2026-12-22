@@ -96,6 +96,13 @@ receiver before registering it. Verify placeholder rendering and link delivery
 with a controlled booking before adding it to a guest-facing arrival message.
 Production needs a persistent HTTPS backend and stable managed secrets.
 
+Set `METEOBLUE_API_KEY` in the private booking service environment to enable
+the native Cauterets forecast in **Mon séjour**. The server requests the
+`basic-day` forecast for the village and caches it for four hours. The guest
+portal displays the forecast days that overlap the booking. It also links to
+Meteoblue when forecast data is unavailable or the stay is outside the forecast
+window. The Meteoblue request contains only the village location and API settings.
+
 Direct-booking modification and cancellation requests from **Mon séjour** arrive as incoming messages in the Smoobu booking conversation. The app checks that the message appears there before reporting delivery. Enable **Manage Account → Notification Preferences → Incoming Message → Email** to receive Smoobu alerts. For a cancellation, reply in the conversation to agree on the refund amount, including zero. After the guest agrees, use **Cancel** on the booking in Smoobu and confirm the cancellation from the same conversation. Process any agreed refund in Stripe. If delivery is uncertain, check the conversation before sending manually.
 
 On staging, register the Smoobu cancellation webhook after startup with `node scripts/register-smoobu-cancellation-webhook.mjs`. Registration reuses the callback token in the ignored runtime directory. The receiver accepts Smoobu cancellation events, checks the booking through the signed API, and reflects verified direct website cancellations in **Mon séjour**. Callback processing does not send an email or issue a refund.

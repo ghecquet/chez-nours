@@ -21,6 +21,7 @@ import { createBookingServer } from './app.mjs';
 import { namedSite, SITE_ORIGIN } from './site-origins.mjs';
 import { createAirbnbStays } from './airbnb-stays.mjs';
 import { readSmoobuGuidePin } from './guide-pdf.mjs';
+import { createMeteoblueForecast } from './meteoblue-forecast.mjs';
 import { createBeds24ReadOnlyClientFromEnv } from '../services/beds24/src/read-only-client.mjs';
 import { createSmoobuReadOnlyPricing } from '../services/smoobu/src/read-only-pricing.mjs';
 import { createSmoobuTestCheckout } from '../services/smoobu/src/test-checkout.mjs';
@@ -54,6 +55,8 @@ const localTunnelPreview = process.env.LOCAL_TUNNEL_PREVIEW === 'true';
 const tunnelSite = localTunnelPreview ? namedSite(publicOrigin) : null;
 const publicOwnerOrigin = tunnelSite?.ownerOrigin ?? null;
 const canonicalSitePreview = publicOrigin === SITE_ORIGIN;
+const weatherApiKey = process.env.METEOBLUE_API_KEY?.trim();
+const readStayForecast = weatherApiKey ? createMeteoblueForecast({ apiKey: weatherApiKey }) : null;
 if (canonicalSitePreview && (!tunnelSite || process.env.POSTGRES_RUNTIME_ENABLED !== 'true'
     || !process.env.POSTGRES_CONFIG_DATABASE_URL || !process.env.POSTGRES_OPERATIONAL_DATABASE_URL
     || process.env.POSTGRES_CONFIG_DATABASE_URL === process.env.POSTGRES_OPERATIONAL_DATABASE_URL
@@ -470,6 +473,7 @@ const server = createBookingServer({
   guideTemplates,
   guideCredentialsFile,
   readGuidePin,
+  readStayForecast,
   beds24WriteClient: providerWrite,
   beds24WebhookSecret: process.env.BEDS24_WEBHOOK_SECRET || null,
   beds24SyncDb: pgRuntimeEnabled ? null : db,

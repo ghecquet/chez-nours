@@ -108,10 +108,12 @@ test('the Airbnb PDF is available before arrival with a valid stay link and is r
   assert.deepEqual(await (await webhook('receiver-token')).json(), { received: true, synced: true });
 
   const guide = origin + '/airbnb/guide/fr.pdf';
+  const weather = origin + '/airbnb/weather';
   const account = await fetch(origin + '/airbnb/');
   assert.equal(account.status, 200);
   assert.match(await account.text(), /data-screen="account"/);
   assert.equal((await fetch(guide)).status, 404);
+  assert.equal((await fetch(weather)).status, 404);
   const token = new URL(writes[0].defaultValue).hash.slice(1);
   const session = await fetch(origin + '/airbnb/session', {
     method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ token }),
@@ -120,6 +122,7 @@ test('the Airbnb PDF is available before arrival with a valid stay link and is r
   const cookie = session.headers.get('set-cookie');
   assert.match(cookie, /HttpOnly; Secure; SameSite=Lax/);
   const headers = { Cookie: cookie.split(';')[0] };
+  assert.deepEqual(await (await fetch(weather, { headers })).json(), { days: null });
   const guideDetails = await fetch(origin + '/airbnb/guide?locale=fr', { headers });
   assert.deepEqual((await guideDetails.json()).pdfLocales, ['fr', 'en', 'es']);
   const response = await fetch(guide, { headers });
@@ -130,6 +133,7 @@ test('the Airbnb PDF is available before arrival with a valid stay link and is r
   assert.equal((await fetch(origin + '/airbnb/guide/es.pdf', { headers })).status, 404);
   booking.type = 'cancellation';
   assert.equal((await fetch(guide, { headers })).status, 404);
+  assert.equal((await fetch(weather, { headers })).status, 404);
   const logout = await fetch(origin + '/airbnb/logout', { method: 'POST', headers: { Origin: origin } });
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get('set-cookie'), /^__Secure-cn_airbnb=; Max-Age=0; Path=\/airbnb\/;/);

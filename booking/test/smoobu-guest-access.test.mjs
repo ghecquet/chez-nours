@@ -266,6 +266,13 @@ test('the welcome guide and requests are available only for an authenticated gue
   const response = await guide(100, headers);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
+  const weather = (id, headers) => fetch(origin + '/api/v1/me/reservations/' + id + '/weather', { headers });
+  assert.equal((await weather(100)).status, 401);
+  assert.equal((await weather(107, headers)).status, 404);
+  const forecast = await weather(100, headers);
+  assert.equal(forecast.status, 200);
+  assert.equal(forecast.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await forecast.json(), { days: null });
   const { sections, pdfLocales } = await response.json();
   assert.deepEqual(pdfLocales, ['fr', 'en', 'es']);
   const pdf = (id, headers) => fetch(origin + '/api/v1/me/reservations/' + id + '/guide/fr.pdf', { headers });

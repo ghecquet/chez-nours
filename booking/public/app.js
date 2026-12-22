@@ -18,6 +18,7 @@ export const API_ROUTES = Object.freeze({
   ownerBeds24Sync: "/api/v1/owner/beds24/sync",
   reservationHistory: "/api/v1/me/reservations",
   stayGuide: (id, locale) => `/api/v1/me/reservations/${encodeURIComponent(id)}/guide?locale=${encodeURIComponent(locale)}`,
+  stayWeather: (id) => `/api/v1/me/reservations/${encodeURIComponent(id)}/weather`,
   customerPoliceForms: (reservationId) => `/api/v1/me/reservations/${encodeURIComponent(reservationId)}/police-forms`,
   financialDocuments: (reservationId) => `/api/v1/me/reservations/${encodeURIComponent(reservationId)}/financial-documents`,
   stayRequests: (reservationId) => `/api/v1/me/reservations/${encodeURIComponent(reservationId)}/requests`,
@@ -48,6 +49,14 @@ export const COPY = Object.freeze({
     cancellationAccept: "Confirmer l’annulation", cancellationPrompt: "Confirmer l’annulation de cette réservation ?", cancellationOffer: "Remboursement proposé : {amount}.", cancellationRefundPending: "Remboursement à traiter : {amount}.", cancellationConfirmed: "Réservation {id} annulée.", cancellationReview: "L’annulation de la réservation {id} est en cours de vérification.", cancellationEmailReview: "L’envoi de l’e-mail de confirmation reste à vérifier.", cancellationHistoryTitle: "Historique des annulations",
     stayGuideTitle: "Livret d’accueil", stayGuideLoading: "Chargement du livret…", stayGuideUnavailable: "Le livret est temporairement indisponible.",
     stayGuideDownload: "Téléchargez votre livret d'accueil personnalisé.",
+    stayWeatherTitle: "Météo à Cauterets",
+    stayWeatherLoading: "Chargement des prévisions…",
+    stayWeatherUnavailable: "Les prévisions sur cette page sont indisponibles pour le moment.",
+    stayWeatherOutsideRange: "Les prévisions pour vos dates seront disponibles à l’approche du séjour.",
+    stayWeatherLink: "Voir les prévisions sur Meteoblue",
+    stayWeatherDay: "Jour",
+    stayWeatherTemperature: "Min. / max. (°C)",
+    stayWeatherPrecipitation: "Précipitations",
     stayHours: "Arrivée à partir de 16 h · Départ au plus tard à 10 h",
     arrivalAccessTitle: "Accès à l’appartement",
     arrivalSkiLockerTitle: "Casier à skis",
@@ -142,6 +151,14 @@ export const COPY = Object.freeze({
     cancellationAccept: "Confirm cancellation", cancellationPrompt: "Cancel this booking?", cancellationOffer: "Proposed refund: {amount}.", cancellationRefundPending: "Refund pending: {amount}.", cancellationConfirmed: "Booking {id} cancelled.", cancellationReview: "Cancellation of booking {id} is being checked.", cancellationEmailReview: "Email delivery still needs to be checked.", cancellationHistoryTitle: "Cancellation history",
     stayGuideTitle: "Welcome guide", stayGuideLoading: "Loading the guide…", stayGuideUnavailable: "The guide is temporarily unavailable.",
     stayGuideDownload: "Download your personalized welcome guide.",
+    stayWeatherTitle: "Weather in Cauterets",
+    stayWeatherLoading: "Loading the forecast…",
+    stayWeatherUnavailable: "The forecast is temporarily unavailable on this page.",
+    stayWeatherOutsideRange: "The forecast for your dates will be available closer to your stay.",
+    stayWeatherLink: "See the forecast on Meteoblue",
+    stayWeatherDay: "Day",
+    stayWeatherTemperature: "Low / high (°C)",
+    stayWeatherPrecipitation: "Precipitation",
     stayHours: "Check-in from 4 pm · Check-out by 10 am",
     arrivalAccessTitle: "Apartment access",
     arrivalSkiLockerTitle: "Ski locker",
@@ -236,6 +253,14 @@ export const COPY = Object.freeze({
     cancellationAccept: "Confirmar la cancelación", cancellationPrompt: "¿Desea cancelar esta reserva?", cancellationOffer: "Reembolso propuesto: {amount}.", cancellationRefundPending: "Reembolso pendiente: {amount}.", cancellationConfirmed: "Reserva {id} cancelada.", cancellationReview: "Se está verificando la cancelación de la reserva {id}.", cancellationEmailReview: "Queda por verificar el envío del correo.", cancellationHistoryTitle: "Historial de cancelaciones",
     stayGuideTitle: "Guía de bienvenida", stayGuideLoading: "Cargando la guía…", stayGuideUnavailable: "La guía no está disponible temporalmente.",
     stayGuideDownload: "Descarga tu guía de bienvenida personalizada.",
+    stayWeatherTitle: "El tiempo en Cauterets",
+    stayWeatherLoading: "Cargando la previsión…",
+    stayWeatherUnavailable: "La previsión no está disponible en esta página por el momento.",
+    stayWeatherOutsideRange: "La previsión para tus fechas estará disponible cuando se acerque tu estancia.",
+    stayWeatherLink: "Ver la previsión en Meteoblue",
+    stayWeatherDay: "Día",
+    stayWeatherTemperature: "Mín. / máx. (°C)",
+    stayWeatherPrecipitation: "Precipitación",
     stayHours: "Entrada a partir de las 16:00 · Salida hasta las 10:00",
     arrivalAccessTitle: "Acceso al apartamento",
     arrivalSkiLockerTitle: "Taquilla de esquí",
@@ -1065,6 +1090,50 @@ function browserApp(documentRef, windowRef) {
     arrivalUnlockInstructions.hidden = !details.igloohomeCode;
   }
 
+  async function loadStayWeather(locale, signal) {
+    const section = $("[data-stay-weather]");
+    const status = $("[data-stay-weather-status]");
+    const table = $("[data-stay-weather-table]");
+    const rows = table.tBodies[0];
+    const from = linkedStay?.arrival ?? state.reservation?.itinerary.checkIn;
+    const to = linkedStay?.departure ?? state.reservation?.itinerary.checkOut;
+    for (const link of section.querySelectorAll("a[hreflang]")) link.hidden = link.hreflang !== locale;
+    table.hidden = true;
+    rows.replaceChildren();
+    status.textContent = t("stayWeatherLoading");
+    section.hidden = false;
+    try {
+      const route = stayLinkPath ? `${stayLinkPath}weather` : API_ROUTES.stayWeather(state.reservation.id);
+      const { days } = await apiJson(route, { signal });
+      if (signal.aborted) return;
+      const stayDays = days?.filter(({ date }) => date >= from && date <= to) ?? [];
+      if (!stayDays.length) {
+        status.textContent = days ? t(days.length ? "stayWeatherOutsideRange" : "stayWeatherUnavailable") : "";
+        return;
+      }
+      const dateFormat = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
+        weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
+      });
+      const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
+      for (const { date, low, high, precipitationChance } of stayDays) {
+        const row = rows.insertRow();
+        const day = documentRef.createElement("th");
+        const time = documentRef.createElement("time");
+        day.scope = "row";
+        time.dateTime = date;
+        time.textContent = dateFormat.format(new Date(`${date}T12:00:00Z`));
+        day.append(time);
+        row.append(day);
+        row.insertCell().textContent = `${Math.round(low)}° / ${Math.round(high)}°`;
+        row.insertCell().textContent = precipitationChance === null ? "—" : percent.format(precipitationChance / 100);
+      }
+      status.textContent = "";
+      table.hidden = false;
+    } catch {
+      if (!signal.aborted) status.textContent = t("stayWeatherUnavailable");
+    }
+  }
+
   async function loadStayGuide() {
     stayGuideRequest?.abort();
     const request = new AbortController();
@@ -1075,6 +1144,7 @@ function browserApp(documentRef, windowRef) {
     const downloads = $('[data-stay-guide-downloads]');
     const locale = state.locale;
     guide.hidden = false;
+    void loadStayWeather(locale, request.signal);
     const expanded = [...content.querySelectorAll("details[open]")].map(section => section.dataset.guideSection);
     content.replaceChildren();
     renderGuideArrival();
