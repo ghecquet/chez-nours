@@ -5,7 +5,7 @@ const guideCopy = {
     ['Le duplex et ses équipements', [
       ['Au rez-de-chaussée', 'Cuisine ouverte avec four, micro-ondes, réfrigérateur, lave-vaisselle et lave-linge.', 'Nespresso, bouilloire, grille-pain et appareils à raclette et à fondue.', 'Au salon : Smart TV, Wi-Fi, livres et jeux de société.'],
       ['À l’étage', 'Une chambre avec lit double, un espace nuit séparé avec un lit superposé pour deux personnes et une salle de bain avec baignoire.', 'Les escaliers sont raides. Surveillez les jeunes enfants. Le lit du haut est déconseillé aux moins de six ans.'],
-      ['Linge, chauffage et eau chaude', 'Le linge de lit et les serviettes sont fournis.', 'Les radiateurs sont pilotés à distance. Pour votre confort, évitez de les manipuler. Laissez-les en mode fil pilote (P), avec le réglage de température au maximum.', 'Pour maintenir la température souhaitée, le thermostat alterne entre chauffe et mode hors-gel dans le salon et la chambre principale. Dans la chambre des enfants et la salle de bain, il alterne entre marche et arrêt. Ces changements sont automatiques.', 'Si vous êtes quatre, espacez les douches.'],
+      ['Linge, chauffage et eau chaude', 'Le linge de lit et les serviettes sont fournis.', 'Pour votre confort, merci de laisser l’ensemble des radiateurs allumés pendant votre séjour, y compris celui de la salle de bain, et réglés sur la puissance maximale. Leur thermostat régule automatiquement la température en fonction de celle de chaque pièce.', 'Si vous êtes quatre, espacez les douches.'],
     ]],
     ['Stationnement et matériel de ski', [
       ['Stationnement', 'Vous pouvez vous arrêter le temps de décharger les bagages.', 'Le logement ne dispose pas de parking privatif. Vous trouverez des places gratuites dans les rues voisines et près des thermes, des Bains du Rocher et de la patinoire.'],
@@ -30,7 +30,7 @@ const guideCopy = {
         'Videz le lave-vaisselle et rangez la vaisselle propre à sa place.',
         'Mettez les serviettes et les draps retirés dans le sac prévu à cet effet. Laissez les alèses sur les lits.',
         'Replacez les meubles comme ils étaient à votre arrivée.',
-        'Laissez le chauffage allumé, avec les radiateurs en mode fil pilote (P) et le réglage de température au maximum pour la programmation automatique.',
+        'Merci de ne pas éteindre les radiateurs, y compris celui de la salle de bain. Ils s’autorégulent mais doivent rester allumés afin de préserver une température adaptée dans le logement.',
         'Videz le casier à skis et récupérez tout votre matériel. Il est accessible jusqu’à 19 h.',
         'Fermez les fenêtres et les volets, puis éteignez les lumières.',
         'Verrouillez la porte d’entrée à clé.',
@@ -42,7 +42,7 @@ const guideCopy = {
     ['The duplex and its amenities', [
       ['Downstairs', 'Open kitchen with an oven, microwave, fridge, dishwasher and washing machine.', 'Nespresso machine, kettle, toaster, raclette grill and fondue set.', 'The living room has a smart TV, Wi-Fi, books and board games.'],
       ['Upstairs', 'A double bedroom, a separate sleeping area with bunk beds and a bathroom with a bathtub.', 'The stairs are steep, so keep an eye on young children. The top bunk is unsuitable for children under six.'],
-      ['Linen, heating and hot water', 'Bed linen and towels are provided.', 'The radiators are controlled remotely. For your comfort, avoid changing the settings. Leave them in pilot wire mode (P) with the temperature setting at maximum.', 'To maintain the target room temperature, the thermostat cycles the living room and main bedroom radiators between heating and frost protection. In the children’s bedroom and bathroom, it switches the radiators on and off automatically.', 'Space out showers if there are four of you.'],
+      ['Linen, heating and hot water', 'Bed linen and towels are provided.', 'For your comfort, please leave all radiators on and set to maximum throughout your stay, including the bathroom radiator. Their thermostats automatically regulate the temperature in each room.', 'Space out showers if there are four of you.'],
     ]],
     ['Parking and ski equipment', [
       ['Parking', 'You can stop briefly to unload your bags.', 'The duplex has no private parking. Free parking is available in nearby streets and near the thermal baths, Bains du Rocher and ice rink.'],
@@ -67,7 +67,7 @@ const guideCopy = {
         'Empty the dishwasher and put the clean dishes away.',
         'Put the towels and used sheets in the bag provided. Leave the mattress protectors on the beds.',
         'Put the furniture back where it was when you arrived.',
-        'Leave the heating on, with the radiators in pilot wire mode (P) and the temperature control set to maximum so the automatic schedule can run.',
+        'Please leave all radiators on, including the bathroom radiator. They regulate themselves and need to stay on to keep the apartment at a suitable temperature.',
         'Empty the ski locker and collect all your equipment. The locker is accessible until 7 pm.',
         'Close the windows and shutters, then turn off the lights.',
         'Lock the front door with the key.',
@@ -79,7 +79,7 @@ const guideCopy = {
     ['El dúplex y su equipamiento', [
       ['Planta baja', 'Cocina abierta con horno, microondas, frigorífico, lavavajillas y lavadora.', 'Cafetera Nespresso, hervidor, tostadora y aparatos para raclette y fondue.', 'El salón tiene Smart TV, wifi, libros y juegos de mesa.'],
       ['Planta superior', 'Un dormitorio con cama doble, una zona separada con literas y un baño con bañera.', 'Las escaleras son empinadas. Vigile a los niños pequeños. La litera superior no se recomienda para menores de seis años.'],
-      ['Ropa de cama, calefacción y agua caliente', 'Se proporcionan sábanas y toallas.', 'Los radiadores se controlan a distancia. Para mayor confort, evite manipularlos. Déjelos en modo hilo piloto (P) con el ajuste de temperatura al máximo.', 'Para mantener la temperatura deseada, el termostato alterna entre calefacción y modo antihielo en el salón y el dormitorio principal. En el dormitorio infantil y el baño, enciende y apaga los radiadores automáticamente.', 'Espacie las duchas si son cuatro personas.'],
+      ['Ropa de cama, calefacción y agua caliente', 'Se proporcionan sábanas y toallas.', 'Para su comodidad, deje todos los radiadores encendidos y ajustados a la potencia máxima durante su estancia, incluido el del baño. Sus termostatos regulan automáticamente la temperatura de cada habitación.', 'Espacie las duchas si son cuatro personas.'],
     ]],
     ['Aparcamiento y material de esquí', [
       ['Aparcamiento', 'Puede detenerse brevemente para descargar el equipaje.', 'El dúplex no dispone de aparcamiento privado. Hay plazas gratuitas en las calles cercanas y junto a las termas, los Bains du Rocher y la pista de hielo.'],
@@ -104,7 +104,7 @@ const guideCopy = {
         'Vacíe el lavavajillas y guarde la vajilla limpia en su sitio.',
         'Ponga las toallas y las sábanas usadas en la bolsa prevista para ello. Deje los protectores de colchón en las camas.',
         'Vuelva a colocar los muebles como estaban a su llegada.',
-        'Deje la calefacción encendida, con los radiadores en modo hilo piloto (P) y el ajuste de temperatura al máximo para que funcione la programación automática.',
+        'Por favor, no apague los radiadores, incluido el del baño. Se autorregulan y deben permanecer encendidos para mantener una temperatura adecuada en el alojamiento.',
         'Vacíe la taquilla de esquí y recoja todo su material. La taquilla está accesible hasta las 19:00.',
         'Cierre las ventanas y las contraventanas y apague las luces.',
         'Cierre con llave la puerta de entrada.',
